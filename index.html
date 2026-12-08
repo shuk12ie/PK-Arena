@@ -13,61 +13,39 @@
     }
     canvas { display: block; width: 100%; height: 100%; }
 
-    /* Skrin Pilihan Karakter */
+    /* Skrin Pilihan Karakter (Guna Gambar Penuh) */
     #char-select {
       position: fixed; inset: 0; z-index: 30;
-      background: radial-gradient(circle at top, #0f172a 0%, #040811 100%);
-      display: flex; flex-direction: column; align-items: center; justify-content: center;
-      padding: 16px; overflow-y: auto;
+      background: #040811 url('hero-select.jpg') center center / cover no-repeat;
+      display: flex; align-items: stretch; justify-content: center;
     }
-    .cs-header { text-align: center; margin-bottom: 18px; }
-    .cs-header h1 {
-      font-size: 26px; letter-spacing: 1.5px; color: #38bdf8;
-      text-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
+    .cs-zones {
+      display: flex; width: 100%; height: 100%;
     }
-    .cs-header p { font-size: 13px; color: #94a3b8; margin-top: 4px; }
-
-    .cs-grid {
-      display: flex; flex-wrap: wrap; justify-content: center; gap: 14px;
-      width: 100%; max-width: 820px;
+    .char-zone {
+      flex: 1; position: relative; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+      padding-bottom: 24px;
+      background: linear-gradient(to top, rgba(4, 8, 17, 0.75) 0%, transparent 45%);
+      border-right: 1px solid rgba(56, 189, 248, 0.15);
+      transition: background 0.2s, box-shadow 0.2s;
     }
-    .char-card {
-      flex: 1 1 220px; max-width: 260px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 2px solid #1e3a8a; border-radius: 14px;
-      padding: 16px; cursor: pointer; transition: transform 0.15s, border-color 0.15s, box-shadow 0.15s;
-      display: flex; flex-direction: column; gap: 10px;
+    .char-zone:last-child { border-right: none; }
+    .char-zone:hover, .char-zone:active {
+      background: linear-gradient(to top, rgba(37, 99, 235, 0.45) 0%, rgba(56, 189, 248, 0.12) 60%, transparent 100%);
+      box-shadow: inset 0 0 35px rgba(56, 189, 248, 0.35);
     }
-    .char-card:hover, .char-card:active {
-      transform: translateY(-4px); border-color: #38bdf8;
-      box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
+    .zone-btn {
+      padding: 8px 20px; border-radius: 999px;
+      background: rgba(15, 23, 42, 0.88);
+      border: 2px solid #38bdf8; color: #f8fafc;
+      font-size: 13px; font-weight: 800; letter-spacing: 1px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
+      transition: transform 0.12s, background 0.15s;
     }
-    .char-top { display: flex; align-items: center; gap: 10px; }
-    .char-icon {
-      width: 44px; height: 44px; border-radius: 10px;
-      display: flex; align-items: center; justify-content: center;
-      font-size: 22px; background: #0f172a; border: 1px solid #334155;
-    }
-    .char-title h2 { font-size: 15px; color: #f8fafc; }
-    .char-role {
-      display: inline-block; font-size: 10px; font-weight: 800;
-      padding: 2px 7px; border-radius: 999px; margin-top: 2px;
-      text-transform: uppercase; letter-spacing: 0.5px;
-    }
-    .role-fighter { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
-    .role-marksman { background: rgba(56, 189, 248, 0.2); color: #38bdf8; }
-    .role-mage { background: rgba(250, 204, 21, 0.2); color: #facc15; }
-
-    .char-desc { font-size: 12px; color: #cbd5e1; line-height: 1.4; }
-    .stat-row { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #94a3b8; }
-    .stat-label { width: 52px; font-weight: 700; }
-    .stat-track { flex: 1; height: 6px; background: #090f1c; border-radius: 999px; overflow: hidden; }
-    .stat-fill { height: 100%; border-radius: 999px; }
-
-    .btn-pick {
-      margin-top: auto; padding: 9px; border: none; border-radius: 8px;
-      background: linear-gradient(135deg, #0284c7, #2563eb);
-      color: #fff; font-weight: 800; font-size: 13px; cursor: pointer;
+    .char-zone:hover .zone-btn, .char-zone:active .zone-btn {
+      transform: scale(1.08);
+      background: #0284c7; border-color: #fef08a; color: #fff;
     }
 
     /* HUD Atas */
@@ -231,27 +209,25 @@
   </style>
 </head>
 <body>
-  <!-- SKRIN PILIHAN 3 KELAS KARAKTER -->
+  <!-- SKRIN PILIHAN 3 KELAS KARAKTER (GAMBAR INTERAKTIF) -->
   <div id="char-select">
-    <div class="cs-header">
-      <h1>⚡ TNB GUARD ARENA</h1>
-      <p>Operasi Syif Malam • Dilengkapi Orb Tenaga (Senjata &amp; Perisai)</p>
-    </div>
-    <div class="cs-grid">
-      <div class="char-card" onclick="selectClass('fighter')">
-        <div class="char-top">
-          <div class="char-icon">🛡️</div>
-          <div class="char-title">
-            <h2>Pengawal Ronda</h2>
-            <span class="char-role role-fighter">Fighter</span>
-          </div>
-        </div>
-        <p class="char-desc">Unit barisan hadapan berperisai. Nyawa paling tebal, laju, dan kuat dalam pertempuran jarak dekat.</p>
-        <div class="stat-row"><span class="stat-label">Nyawa</span><div class="stat-track"><div class="stat-fill" style="width:95%;background:#4ade80"></div></div></div>
-        <div class="stat-row"><span class="stat-label">Jarak</span><div class="stat-track"><div class="stat-fill" style="width:45%;background:#38bdf8"></div></div></div>
-        <div class="stat-row"><span class="stat-label">EMP</span><div class="stat-track"><div class="stat-fill" style="width:60%;background:#facc15"></div></div></div>
-        <button class="btn-pick">Pilih Fighter</button>
+    <div class="cs-zones">
+      <!-- Kiri: Pengawal Ronda (Fighter) -->
+      <div class="char-zone" onclick="selectClass('fighter')">
+        <div class="zone-btn">🛡️ PILIH FIGHTER</div>
       </div>
+
+      <!-- Tengah: Juruteknik EMP (Mage) -->
+      <div class="char-zone" onclick="selectClass('mage')">
+        <div class="zone-btn">⚡ PILIH MAGE</div>
+      </div>
+
+      <!-- Kanan: Sniper Taser (Marksman) -->
+      <div class="char-zone" onclick="selectClass('marksman')">
+        <div class="zone-btn">🎯 PILIH MARKSMAN</div>
+      </div>
+    </div>
+  </div>
 
       <div class="char-card" onclick="selectClass('marksman')">
         <div class="char-top">
