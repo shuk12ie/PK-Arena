@@ -187,6 +187,47 @@
       font-size: 10px; color: #94a3b8; pointer-events: none; z-index: 5;
       white-space: nowrap;
     }
+
+    /* Butang Fullscreen (Sebelah Butang Bunyi) */
+    #btn-fs {
+      position: fixed; top: 10px; right: 60px; z-index: 15;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
+      color: #f8fafc; font-size: 18px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    /* Amaran Pusing Telefon (Hanya keluar bila Portrait di phone) */
+    #rotate-warning {
+      position: fixed; inset: 0; z-index: 999;
+      background: #040811; color: #f8fafc;
+      display: none; flex-direction: column;
+      align-items: center; justify-content: center;
+      text-align: center; padding: 24px; gap: 14px;
+    }
+    #rotate-warning .phone-icon {
+      font-size: 54px; animation: tiltPhone 1.8s infinite ease-in-out;
+    }
+    @keyframes tiltPhone {
+      0%, 20% { transform: rotate(0deg); }
+      50%, 80% { transform: rotate(-90deg); }
+      100% { transform: rotate(0deg); }
+    }
+    @media (orientation: portrait) and (max-width: 900px) {
+      #rotate-warning { display: flex; }
+    }
+
+    /* Kemaskan skrin pilih karakter untuk phone landscape */
+    @media (max-height: 500px) {
+      #char-select { justify-content: flex-start; padding: 10px; }
+      .cs-header { margin-bottom: 8px; }
+      .cs-header h1 { font-size: 20px; }
+      .char-card { padding: 10px; gap: 6px; flex: 1 1 180px; }
+      .char-desc { display: none; } /* Sembunyi teks panjang di skrin kecil */
+      .btn-pick { padding: 6px; font-size: 12px; }
+      #hint { display: none; }
+    }
   </style>
 </head>
 <body>
@@ -260,6 +301,18 @@
   </div>
 
   <button id="btn-mute" title="Buka/Tutup Bunyi">🔊</button>
+  <button id="btn-fs" title="Skrin Penuh & Melintang">⛶</button>
+
+  <div id="rotate-warning">
+    <div class="phone-icon">📱</div>
+    <h2 style="color:#38bdf8;">Sila Pusingkan Telefon Anda</h2>
+    <p style="color:#94a3b8; font-size:14px; max-width:280px;">
+      TNB Guard Arena direka untuk mod <b>Melintang (Landscape)</b> supaya kawalan dan paparan lebih luas.
+    </p>
+    <button onclick="enterFullscreenAndLandscape()" class="btn-primary" style="margin-top:8px;">
+      ⛶ Paksa Skrin Penuh &amp; Melintang
+    </button>
+  </div>
 
   <div id="controls-right">
     <div id="btn-ult" class="btn-action">
@@ -419,6 +472,33 @@
       btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
     });
 
+    // Fungsi Fullscreen + Kunci Landscape
+    async function enterFullscreenAndLandscape() {
+      try {
+        const docEl = document.documentElement;
+        if (!document.fullscreenElement) {
+          if (docEl.requestFullscreen) await docEl.requestFullscreen();
+          else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+        }
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape');
+        }
+      } catch (err) {
+        // Sesetengah pelayar (seperti iOS Safari) tidak sokong lock automatik, abaikan ralat
+        console.log('Auto-rotate tidak disokong pada pelayar ini:', err);
+      }
+      setTimeout(resize, 200);
+    }
+
+    document.getElementById('btn-fs').addEventListener('click', e => {
+      e.stopPropagation();
+      if (!document.fullscreenElement) {
+        enterFullscreenAndLandscape();
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    });
+
     let bannerTimeout = null;
     function showBanner(text) {
       const el = document.getElementById('banner');
@@ -455,12 +535,12 @@
 
     function selectClass(classKey) {
       SoundFX.init();
+      enterFullscreenAndLandscape(); // <-- Tambah baris ini
       selectedClassKey = classKey;
       document.getElementById('char-select').style.display = 'none';
       gameStarted = true;
       initGame();
     }
-
     const keys = {};
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
