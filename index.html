@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TNB Guard Arena - Mini-MOBA 1v1</title>
+  <title>TNB Guard Arena - Mini-MOBA 1v1 (HD)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #070d19; font-family: system-ui, -apple-system, sans-serif;
+      background: #060b14; font-family: system-ui, -apple-system, sans-serif;
       color: #f8fafc; touch-action: none;
     }
     canvas { display: block; width: 100%; height: 100%; }
@@ -16,10 +16,11 @@
     /* HUD Atas */
     #hud {
       position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
-      display: flex; align-items: center; gap: 14px;
-      background: rgba(11, 17, 32, 0.9); border: 1px solid #1e40af;
-      padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 800;
-      pointer-events: none; z-index: 10; box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+      display: flex; align-items: center; gap: 16px;
+      background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
+      padding: 7px 20px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      pointer-events: none; z-index: 10;
+      box-shadow: 0 4px 20px rgba(37, 99, 235, 0.35);
     }
     .blue-txt { color: #38bdf8; }
     .red-txt { color: #f87171; }
@@ -31,32 +32,32 @@
       display: flex; align-items: flex-end; gap: 14px; z-index: 10;
     }
     .btn-action {
-      border: 2px solid rgba(255,255,255,0.35); border-radius: 50%;
+      border: 2px solid rgba(255,255,255,0.4); border-radius: 50%;
       color: #fff; font-weight: 800; display: flex; flex-direction: column;
       align-items: center; justify-content: center; cursor: pointer;
       position: relative; overflow: hidden; transition: transform 0.08s;
-      box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+      box-shadow: 0 6px 20px rgba(0,0,0,0.65);
     }
     .btn-action:active { transform: scale(0.92); }
     #btn-atk {
-      width: 78px; height: 78px;
-      background: radial-gradient(circle, #0284c7, #1e3a8a);
-      font-size: 13px; border-color: #38bdf8;
+      width: 80px; height: 80px;
+      background: radial-gradient(circle at 30% 30%, #38bdf8, #0369a1 60%, #0c4a6e);
+      font-size: 13px; border-color: #7dd3fc;
     }
     #btn-skill {
       width: 64px; height: 64px;
-      background: radial-gradient(circle, #eab308, #a16207);
-      font-size: 12px; margin-bottom: 12px; border-color: #fde047; color: #0f172a;
+      background: radial-gradient(circle at 30% 30%, #fef08a, #eab308 60%, #854d0e);
+      font-size: 12px; margin-bottom: 12px; border-color: #fef08a; color: #0f172a;
     }
     .cd-overlay {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.78);
+      position: absolute; inset: 0; background: rgba(0,0,0,0.8);
       display: none; align-items: center; justify-content: center;
-      font-size: 18px; font-weight: 800; color: #facc15;
+      font-size: 19px; font-weight: 800; color: #facc15;
     }
 
     /* Overlay Tamat Game */
     #overlay {
-      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.88);
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.9);
       display: none; flex-direction: column; align-items: center; justify-content: center;
       gap: 16px; z-index: 20; text-align: center; padding: 20px;
     }
@@ -64,8 +65,9 @@
     #overlay p { color: #cbd5e1; font-size: 15px; max-width: 340px; }
     #btn-restart {
       padding: 12px 28px; border: none; border-radius: 10px;
-      background: #0284c7; color: #fff; font-size: 15px; font-weight: 700;
-      cursor: pointer; box-shadow: 0 4px 12px rgba(2,132,199,0.4);
+      background: linear-gradient(135deg, #0284c7, #2563eb);
+      color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 16px rgba(37,99,235,0.5);
     }
     #hint {
       position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
@@ -94,8 +96,8 @@
   <div id="hint">Kiri: Joystick / WASD • Kanan: TASER (Space) &amp; ⚡EMP (E)</div>
 
   <div id="overlay">
-    <h1 id="result-title">OPERASI BERJAYA!</h1>
-    <p id="result-sub">Pencawang musuh berjaya dilumpuhkan!</p>
+    <h1 id="result-title">PMU SELAMAT!</h1>
+    <p id="result-sub">Markas penceroboh berjaya dilumpuhkan!</p>
     <button id="btn-restart">Ronda Semula</button>
   </div>
 
@@ -117,9 +119,11 @@
 
     let gameOver = false;
     let startTime = Date.now();
+    let animTime = 0;
     let scoreBlue = 0, scoreRed = 0;
     let lastMinionSpawn = 0;
-    let projectiles = [], effects = [], minions = [], structures = [];
+    let projectiles = [], effects = [], particles = [], floatTexts = [], lightnings = [];
+    let minions = [], structures = [];
     let player, ai;
 
     // Input Keyboard
@@ -167,7 +171,7 @@
 
     function createHero(team, x, y) {
       return {
-        type: 'hero', team, x, y, r: 22,
+        type: 'hero', team, x, y, r: 22, angle: team === 'blue' ? 0 : Math.PI,
         hp: 650, maxHp: 650, speed: 235,
         atkRange: 235, atkDmg: 50, atkCd: 0.55, atkTimer: 0,
         skillCd: 5.0, skillTimer: 0,
@@ -179,7 +183,7 @@
       gameOver = false;
       startTime = Date.now();
       scoreBlue = 0; scoreRed = 0;
-      projectiles = []; effects = []; minions = [];
+      projectiles = []; effects = []; particles = []; floatTexts = []; lightnings = []; minions = [];
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('score-blue').textContent = '0';
       document.getElementById('score-red').textContent = '0';
@@ -198,18 +202,35 @@
 
     function spawnMinions() {
       for (let i = 0; i < 2; i++) {
-        const offset = (i === 0 ? -30 : 30);
-        // Dron Rondaan TNB
+        const offset = (i === 0 ? -32 : 32);
         minions.push({
-          type: 'minion', team: 'blue', x: 260, y: LANE_Y + offset, r: 12,
+          type: 'minion', team: 'blue', x: 260, y: LANE_Y + offset, r: 13,
           hp: 165, maxHp: 165, speed: 95, atkRange: 115, atkDmg: 17, atkCd: 1.0, atkTimer: 0
         });
-        // Bot Pencuri Kabel
         minions.push({
-          type: 'minion', team: 'red', x: 2140, y: LANE_Y + offset, r: 12,
+          type: 'minion', team: 'red', x: 2140, y: LANE_Y + offset, r: 13,
           hp: 165, maxHp: 165, speed: 95, atkRange: 115, atkDmg: 17, atkCd: 1.0, atkTimer: 0
         });
       }
+    }
+
+    function spawnSparks(x, y, color, count = 8) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 60 + Math.random() * 140;
+        particles.push({
+          x, y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+          life: 0.35 + Math.random() * 0.25, maxLife: 0.6, color, r: 2 + Math.random() * 2.5
+        });
+      }
+    }
+
+    function spawnFloatText(x, y, text, color) {
+      floatTexts.push({ x, y, text, color, life: 0.75 });
+    }
+
+    function spawnLightning(x1, y1, x2, y2, color) {
+      lightnings.push({ x1, y1, x2, y2, color, life: 0.16 });
     }
 
     function getEnemies(team) {
@@ -239,7 +260,10 @@
       return best;
     }
 
-    function fireProjectile(from, target, dmg, color, speed = 580, radius = 6, isElectric = false) {
+    function fireProjectile(from, target, dmg, color, speed = 600, radius = 5, isElectric = false) {
+      if (isElectric) {
+        spawnLightning(from.x, from.y, target.x, target.y, color);
+      }
       projectiles.push({
         team: from.team, x: from.x, y: from.y, target, dmg, color, speed, r: radius, isElectric
       });
@@ -250,26 +274,32 @@
       const target = findNearest(hero, hero.atkRange);
       if (!target) return;
       hero.atkTimer = hero.atkCd;
-      fireProjectile(hero, target, hero.atkDmg, hero.team === 'blue' ? '#38bdf8' : '#f87171', 660, 6, true);
+      hero.angle = Math.atan2(target.y - hero.y, target.x - hero.x);
+      fireProjectile(hero, target, hero.atkDmg, hero.team === 'blue' ? '#38bdf8' : '#f87171', 700, 5, true);
     }
 
     function doSkill(hero) {
       if (!hero.alive || hero.skillTimer > 0 || gameOver) return;
       hero.skillTimer = hero.skillCd;
-      const aoeR = 170;
-      effects.push({ x: hero.x, y: hero.y, r: 12, maxR: aoeR, alpha: 1, color: hero.team === 'blue' ? '#facc15' : '#fb923c' });
+      const aoeR = 175;
+      effects.push({ x: hero.x, y: hero.y, r: 16, maxR: aoeR, alpha: 1, color: hero.team === 'blue' ? '#facc15' : '#fb923c' });
+      spawnSparks(hero.x, hero.y, '#fef08a', 14);
       for (const e of getEnemies(hero.team)) {
         if (Math.hypot(e.x - hero.x, e.y - hero.y) <= aoeR + e.r) {
-          applyDamage(e, 140, hero.team);
+          applyDamage(e, 140, hero.team, true);
         }
       }
     }
 
-    function applyDamage(target, dmg, attackerTeam) {
+    function applyDamage(target, dmg, attackerTeam, isSkill = false) {
       if (target.hp <= 0) return;
       target.hp -= dmg;
+      spawnSparks(target.x, target.y, isSkill ? '#facc15' : '#38bdf8', isSkill ? 12 : 6);
+      spawnFloatText(target.x, target.y - target.r - 8, isSkill ? `⚡-${dmg}` : `-${dmg}`, isSkill ? '#facc15' : '#ffffff');
+
       if (target.hp <= 0) {
         target.hp = 0;
+        spawnSparks(target.x, target.y, '#fb923c', 22);
         if (target.type === 'hero') {
           target.alive = false;
           target.respawnTimer = 5.0;
@@ -320,6 +350,7 @@
       if (!ai.alive) return;
       if (ai.hp < ai.maxHp * 0.32) {
         const ang = Math.atan2(LANE_Y - ai.y, 2220 - ai.x);
+        ai.angle = ang;
         ai.x += Math.cos(ang) * ai.speed * dt;
         ai.y += Math.sin(ang) * ai.speed * dt;
         return;
@@ -330,12 +361,14 @@
         if (Math.hypot(target.x - ai.x, target.y - ai.y) < 145) doSkill(ai);
       } else {
         const ang = Math.atan2(LANE_Y - ai.y, 180 - ai.x);
+        ai.angle = ang;
         ai.x += Math.cos(ang) * (ai.speed * 0.85) * dt;
         ai.y += Math.sin(ang) * (ai.speed * 0.85) * dt;
       }
     }
 
     function update(dt) {
+      animTime += dt;
       if (gameOver) return;
 
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
@@ -360,6 +393,7 @@
         const mag = Math.hypot(mx, my);
         if (mag > 0.05) {
           const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag);
+          player.angle = Math.atan2(ny, nx);
           player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + nx * player.speed * dt));
           player.y = Math.max(120, Math.min(WORLD_H - 120, player.y + ny * player.speed * dt));
         }
@@ -382,7 +416,7 @@
         if (target) {
           if (m.atkTimer <= 0) {
             m.atkTimer = m.atkCd;
-            fireProjectile(m, target, m.atkDmg, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 430, 4, false);
+            fireProjectile(m, target, m.atkDmg, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 450, 3.5, false);
           }
         } else {
           m.x += (m.team === 'blue' ? 1 : -1) * m.speed * dt;
@@ -396,7 +430,7 @@
         const target = findNearest(s, s.atkRange, true);
         if (target && s.atkTimer <= 0) {
           s.atkTimer = s.atkCd;
-          fireProjectile(s, target, s.atkDmg, s.team === 'blue' ? '#facc15' : '#ef4444', 560, 7, true);
+          fireProjectile(s, target, s.atkDmg, s.team === 'blue' ? '#facc15' : '#ef4444', 600, 6, true);
         }
       }
 
@@ -407,7 +441,7 @@
         const dx = p.target.x - p.x, dy = p.target.y - p.y;
         const dist = Math.hypot(dx, dy);
         if (dist < p.target.r + p.r) {
-          applyDamage(p.target, p.dmg, p.team);
+          applyDamage(p.target, p.dmg, p.team, false);
           p.dead = true;
         } else {
           p.x += (dx / dist) * p.speed * dt;
@@ -416,74 +450,95 @@
       }
       projectiles = projectiles.filter(p => !p.dead);
 
-      for (const ef of effects) {
-        ef.r += (ef.maxR - ef.r) * 10 * dt;
-        ef.alpha -= 2.4 * dt;
-      }
+      for (const ef of effects) { ef.r += (ef.maxR - ef.r) * 10 * dt; ef.alpha -= 2.4 * dt; }
       effects = effects.filter(ef => ef.alpha > 0);
+
+      for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; }
+      particles = particles.filter(pt => pt.life > 0);
+
+      for (const ft of floatTexts) { ft.y -= 36 * dt; ft.life -= dt; }
+      floatTexts = floatTexts.filter(ft => ft.life > 0);
+
+      for (const lt of lightnings) { lt.life -= dt; }
+      lightnings = lightnings.filter(lt => lt.life > 0);
     }
 
     function drawBar(x, y, w, h, ratio, color) {
-      ctx.fillStyle = '#090d16';
+      ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
       ctx.fillRect(x - w / 2, y, w, h);
       ctx.fillStyle = color;
       ctx.fillRect(x - w / 2, y, w * Math.max(0, ratio), h);
-      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.strokeStyle = 'rgba(255,255,255,0.3)';
+      ctx.lineWidth = 1;
       ctx.strokeRect(x - w / 2, y, w, h);
     }
 
-    // Lukis Persekitaran Pencawang TNB
+    // Lukis Persekitaran Pencawang TNB (Lebih Detail)
     function drawSubstationEnvironment() {
-      // Kawasan batu kerikil pencawang
-      ctx.fillStyle = '#0b1220';
+      ctx.fillStyle = '#090f1c';
       ctx.fillRect(0, 0, WORLD_W, WORLD_H);
 
-      // Grid lantai industri
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+      // Grid lantai batu kerikil pencawang
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.22)';
       ctx.lineWidth = 1;
-      for (let x = 0; x < WORLD_W; x += 80) {
+      for (let x = 0; x < WORLD_W; x += 64) {
         ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
       }
-      for (let y = 0; y < WORLD_H; y += 80) {
+      for (let y = 0; y < WORLD_H; y += 64) {
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
       }
 
       // Pagar Keselamatan Atas & Bawah
-      ctx.strokeStyle = '#475569';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(0, 90); ctx.lineTo(WORLD_W, 90);
-      ctx.moveTo(0, WORLD_H - 90); ctx.lineTo(WORLD_W, WORLD_H - 90);
+      ctx.moveTo(0, 92); ctx.lineTo(WORLD_W, 92);
+      ctx.moveTo(0, WORLD_H - 92); ctx.lineTo(WORLD_W, WORLD_H - 92);
       ctx.stroke();
 
-      // Tiang Menara Pylon & Transformer Hiasan di tepi pagar
+      // Kabel Voltan Tinggi (Overhead Cables)
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(0, 44); ctx.lineTo(WORLD_W, 44);
+      ctx.moveTo(0, 56); ctx.lineTo(WORLD_W, 56);
+      ctx.stroke();
+
+      // Tiang Menara Pylon
       for (let x = 220; x < WORLD_W; x += 380) {
+        // Bayang-bayang
+        ctx.fillStyle = 'rgba(0,0,0,0.45)';
+        ctx.fillRect(x - 20, 26, 52, 54);
         // Pylon Atas
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(x - 24, 20, 48, 52);
+        ctx.fillRect(x - 26, 18, 52, 54);
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 2;
-        ctx.strokeRect(x - 24, 20, 48, 52);
+        ctx.strokeRect(x - 26, 18, 52, 54);
         ctx.fillStyle = '#facc15';
-        ctx.font = 'bold 14px sans-serif';
+        ctx.font = 'bold 12px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText('⚡132kV', x, 50);
+        ctx.fillText('⚡132kV', x, 49);
 
         // Pylon Bawah
         ctx.fillStyle = '#1e293b';
-        ctx.fillRect(x - 24, WORLD_H - 72, 48, 52);
+        ctx.fillRect(x - 26, WORLD_H - 72, 52, 54);
         ctx.strokeStyle = '#475569';
-        ctx.strokeRect(x - 24, WORLD_H - 72, 48, 52);
+        ctx.strokeRect(x - 26, WORLD_H - 72, 52, 54);
         ctx.fillStyle = '#94a3b8';
-        ctx.font = 'bold 11px sans-serif';
-        ctx.fillText('TNB PMU', x, WORLD_H - 42);
+        ctx.font = 'bold 10px sans-serif';
+        ctx.fillText('TNB PMU', x, WORLD_H - 41);
       }
 
-      // Laluan Rondaan (Jalan Tar Tengah)
-      ctx.fillStyle = '#162032';
+      // Laluan Rondaan (Jalan Tar Tengah dengan Gradient)
+      const roadGrad = ctx.createLinearGradient(0, LANE_Y - 125, 0, LANE_Y + 125);
+      roadGrad.addColorStop(0, '#111a2c');
+      roadGrad.addColorStop(0.5, '#1b2840');
+      roadGrad.addColorStop(1, '#111a2c');
+      ctx.fillStyle = roadGrad;
       ctx.fillRect(0, LANE_Y - 125, WORLD_W, 250);
 
-      // Garisan Amaran Kuning-Hitam Tepi Jalan
+      // Garisan Amaran Kuning-Hitam
       for (let x = 0; x < WORLD_W; x += 40) {
         ctx.fillStyle = (x / 40) % 2 === 0 ? '#eab308' : '#0f172a';
         ctx.fillRect(x, LANE_Y - 125, 40, 8);
@@ -493,50 +548,207 @@
       // Garisan Putus Tengah Jalan
       ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
       ctx.lineWidth = 3;
-      ctx.setLineDash([22, 18]);
+      ctx.setLineDash([24, 18]);
       ctx.beginPath();
       ctx.moveTo(0, LANE_Y); ctx.lineTo(WORLD_W, LANE_Y);
       ctx.stroke();
       ctx.setLineDash([]);
     }
 
-    // Lukis Struktur Transformer & Pencawang Utama
+    // Lukis Struktur Transformer & PMU (2.5D + Lampu Berkelip)
     function drawStructure(s) {
-      // Bulatan jarak tembakan voltan
       ctx.beginPath();
       ctx.arc(s.x, s.y, s.atkRange, 0, Math.PI * 2);
-      ctx.strokeStyle = s.team === 'blue' ? 'rgba(56,189,248,0.14)' : 'rgba(248,113,113,0.14)';
-      ctx.lineWidth = 2;
+      ctx.strokeStyle = s.team === 'blue' ? 'rgba(56,189,248,0.12)' : 'rgba(248,113,113,0.12)';
+      ctx.lineWidth = 1.5;
       ctx.stroke();
 
-      const size = s.r * 1.7;
+      const size = s.r * 1.75;
+      // Bayang-bayang
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      ctx.fillRect(s.x - size/2 + 6, s.y - size/2 + 8, size + 8, size + 8);
+
       // Tapak konkrit
       ctx.fillStyle = '#334155';
       ctx.fillRect(s.x - size/2 - 6, s.y - size/2 - 6, size + 12, size + 12);
 
-      // Badan Transformer / PMU
-      ctx.fillStyle = s.team === 'blue' ? '#1d4ed8' : '#b91c1c';
+      // Badan Transformer
+      const grad = ctx.createLinearGradient(s.x - size/2, s.y - size/2, s.x + size/2, s.y + size/2);
+      if (s.team === 'blue') {
+        grad.addColorStop(0, '#2563eb'); grad.addColorStop(1, '#1e3a8a');
+      } else {
+        grad.addColorStop(0, '#dc2626'); grad.addColorStop(1, '#7f1d1d');
+      }
+      ctx.fillStyle = grad;
       ctx.fillRect(s.x - size/2, s.y - size/2, size, size);
-      ctx.strokeStyle = s.team === 'blue' ? '#38bdf8' : '#f87171';
+      ctx.strokeStyle = s.team === 'blue' ? '#60a5fa' : '#f87171';
       ctx.lineWidth = 3;
       ctx.strokeRect(s.x - size/2, s.y - size/2, size, size);
 
-      // Gegelung penyejuk (cooling fins)
+      // Sirip penyejuk (cooling fins)
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(s.x - size/2 + 6, s.y - size/2 + 6, size - 12, 8);
-      ctx.fillRect(s.x - size/2 + 6, s.y + size/2 - 14, size - 12, 8);
+      for (let i = -1; i <= 1; i++) {
+        ctx.fillRect(s.x - size/2 + 6, s.y + i * 16 - 3, 10, 6);
+        ctx.fillRect(s.x + size/2 - 16, s.y + i * 16 - 3, 10, 6);
+      }
 
-      // Simbol & Label
+      // Lampu Amaran Berkelip (Beacon)
+      const pulse = 0.5 + 0.5 * Math.sin(animTime * 6);
+      ctx.save();
+      ctx.shadowBlur = 14 * pulse;
+      ctx.shadowColor = s.team === 'blue' ? '#38bdf8' : '#ef4444';
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, 11, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
       ctx.fillStyle = '#facc15';
-      ctx.font = 'bold 16px sans-serif';
+      ctx.font = 'bold 14px sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText('⚡', s.x, s.y + 2);
+      ctx.fillText('⚡', s.x, s.y + 5);
+      ctx.restore();
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = '#e2e8f0';
       ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
       ctx.fillText(s.label, s.x, s.y + size/2 + 16);
 
-      drawBar(s.x, s.y - size/2 - 18, 70, 7, s.hp / s.maxHp, s.team === 'blue' ? '#38bdf8' : '#f87171');
+      drawBar(s.x, s.y - size/2 - 18, 72, 7, s.hp / s.maxHp, s.team === 'blue' ? '#38bdf8' : '#f87171');
+    }
+
+    // Lukis Karakter Top-Down (Pengawal TNB vs Suspek)
+    function drawHero(h) {
+      if (!h.alive) return;
+
+      if (h === player) {
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.atkRange, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(56,189,248,0.16)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(h.x, h.y);
+
+      // Bayang-bayang
+      ctx.beginPath();
+      ctx.arc(4, 6, h.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fill();
+
+      ctx.rotate(h.angle);
+
+      // Badan / Bahu (Vest Pantulan untuk Pengawal, Hoodie untuk Suspek)
+      ctx.beginPath();
+      ctx.ellipse(0, 0, h.r * 0.78, h.r * 1.05, 0, 0, Math.PI * 2);
+      ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#991b1b';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = h.team === 'blue' ? '#facc15' : '#fca5a5';
+      ctx.stroke();
+
+      // Senjata (Taser di tangan kanan)
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(6, 8, 18, 6);
+      ctx.fillStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444';
+      ctx.fillRect(22, 8, 5, 6);
+
+      // Kepala / Topi Keselamatan
+      ctx.beginPath();
+      ctx.arc(0, 0, h.r * 0.52, 0, Math.PI * 2);
+      ctx.fillStyle = h.team === 'blue' ? '#f8fafc' : '#1e293b';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = h.team === 'blue' ? '#0284c7' : '#ef4444';
+      ctx.stroke();
+
+      // Visor Topi
+      ctx.fillStyle = h.team === 'blue' ? '#38bdf8' : '#f87171';
+      ctx.fillRect(6, -6, 6, 12);
+
+      ctx.restore();
+
+      // Label & HP Bar
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(h === player ? 'GUARD' : 'SUSPEK', h.x, h.y + h.r + 13);
+      drawBar(h.x, h.y - h.r - 14, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
+    }
+
+    // Lukis Minion (Dron 4 Kipas vs Pencuri Kabel)
+    function drawMinion(m) {
+      ctx.save();
+      ctx.translate(m.x, m.y);
+
+      // Bayang-bayang
+      ctx.beginPath();
+      ctx.arc(3, 5, m.r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.4)';
+      ctx.fill();
+
+      if (m.team === 'blue') {
+        // Dron Rondaan TNB (Quadcopter)
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.moveTo(-10, -10); ctx.lineTo(10, 10);
+        ctx.moveTo(10, -10); ctx.lineTo(-10, 10);
+        ctx.stroke();
+
+        // 4 Kipas Berpusing
+        const rAng = animTime * 22;
+        const corners = [[-10,-10], [10,-10], [-10,10], [10,10]];
+        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)';
+        ctx.lineWidth = 1.5;
+        for (const [cx, cy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx + Math.cos(rAng)*5, cy + Math.sin(rAng)*5);
+          ctx.lineTo(cx - Math.cos(rAng)*5, cy - Math.sin(rAng)*5);
+          ctx.stroke();
+        }
+        // Badan Dron
+        ctx.beginPath();
+        ctx.arc(0, 0, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#0284c7';
+        ctx.fill();
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(0, 0, 2.5, 0, Math.PI * 2); ctx.fill();
+      } else {
+        // Bot Pencuri Kabel
+        ctx.beginPath();
+        ctx.arc(0, 0, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#b91c1c';
+        ctx.fill();
+        ctx.strokeStyle = '#fca5a5';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(0, 0, 5, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.restore();
+      drawBar(m.x, m.y - m.r - 10, 26, 4, m.hp / m.maxHp, m.team === 'blue' ? '#38bdf8' : '#f87171');
+    }
+
+    // Lukis Garisan Kilat Bergerigi
+    function drawLightning(lt) {
+      ctx.save();
+      ctx.strokeStyle = lt.color;
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = lt.color;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(lt.x1, lt.y1);
+      const steps = 5;
+      for (let i = 1; i < steps; i++) {
+        const t = i / steps;
+        const jx = (Math.random() - 0.5) * 18;
+        const jy = (Math.random() - 0.5) * 18;
+        ctx.lineTo(lt.x1 + (lt.x2 - lt.x1) * t + jx, lt.y1 + (lt.y2 - lt.y1) * t + jy);
+      }
+      ctx.lineTo(lt.x2, lt.y2);
+      ctx.stroke();
+      ctx.restore();
     }
 
     function draw() {
@@ -551,67 +763,61 @@
       drawSubstationEnvironment();
 
       for (const s of structures) if (s.hp > 0) drawStructure(s);
+      for (const m of minions) drawMinion(m);
+      drawHero(player);
+      drawHero(ai);
 
-      // Lukis Minion (Dron Rondaan vs Pencuri Kabel)
-      for (const m of minions) {
-        ctx.beginPath();
-        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
-        ctx.fillStyle = m.team === 'blue' ? '#38bdf8' : '#f87171';
-        ctx.fill();
-        ctx.strokeStyle = '#0f172a';
-        ctx.lineWidth = 2;
-        ctx.stroke();
-        drawBar(m.x, m.y - m.r - 10, 26, 4, m.hp / m.maxHp, m.team === 'blue' ? '#38bdf8' : '#f87171');
-      }
-
-      // Lukis Hero (Pengawal TNB vs Suspek)
-      for (const h of [player, ai]) {
-        if (!h.alive) continue;
-        if (h === player) {
-          ctx.beginPath();
-          ctx.arc(h.x, h.y, h.atkRange, 0, Math.PI * 2);
-          ctx.strokeStyle = 'rgba(56,189,248,0.18)';
-          ctx.lineWidth = 1.5;
-          ctx.stroke();
-        }
-        ctx.beginPath();
-        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
-        ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626';
-        ctx.fill();
-        ctx.lineWidth = 3;
-        ctx.strokeStyle = h.team === 'blue' ? '#facc15' : '#ffffff';
-        ctx.stroke();
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(h === player ? 'GUARD' : 'SUSPEK', h.x, h.y + 4);
-        drawBar(h.x, h.y - h.r - 15, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
-      }
-
-      // Lukis Projectiles (Pancaran Elektrik)
+      // Projectiles dengan Glow
       for (const p of projectiles) {
+        ctx.save();
+        ctx.shadowBlur = p.isElectric ? 12 : 4;
+        ctx.shadowColor = p.color;
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = p.color;
+        ctx.fillStyle = '#ffffff';
         ctx.fill();
-        if (p.isElectric) {
-          ctx.strokeStyle = '#fef08a';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
+        ctx.strokeStyle = p.color;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.restore();
       }
 
-      // Lukis Gelombang EMP
+      // Pancaran Kilat
+      for (const lt of lightnings) drawLightning(lt);
+
+      // Gelombang EMP
       for (const ef of effects) {
+        ctx.save();
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = ef.color;
         ctx.beginPath();
         ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
         ctx.strokeStyle = ef.color;
         ctx.globalAlpha = Math.max(0, ef.alpha);
         ctx.lineWidth = 7;
         ctx.stroke();
-        ctx.globalAlpha = 1;
+        ctx.restore();
       }
+
+      // Percikan Partikel
+      for (const pt of particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // Floating Damage Numbers
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      for (const ft of floatTexts) {
+        ctx.globalAlpha = Math.max(0, ft.life / 0.75);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, ft.x, ft.y);
+      }
+      ctx.globalAlpha = 1;
 
       ctx.restore();
 
@@ -619,9 +825,9 @@
       if (joy.active) {
         ctx.beginPath();
         ctx.arc(joy.bx, joy.by, joy.maxR, 0, Math.PI * 2);
-        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fillStyle = 'rgba(255,255,255,0.1)';
         ctx.fill();
-        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+        ctx.strokeStyle = 'rgba(56,189,248,0.55)';
         ctx.lineWidth = 2;
         ctx.stroke();
 
@@ -631,11 +837,11 @@
         ctx.fill();
       }
 
-      // Minimap (Bucu Kiri Atas)
-      const mw = 154, mh = 46, mx = 12, my = 12;
-      ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
+      // Minimap
+      const mw = 156, mh = 46, mx = 12, my = 12;
+      ctx.fillStyle = 'rgba(10, 18, 35, 0.92)';
       ctx.fillRect(mx, my, mw, mh);
-      ctx.strokeStyle = '#1e40af';
+      ctx.strokeStyle = '#2563eb';
       ctx.strokeRect(mx, my, mw, mh);
 
       const dot = (wx, wy, col, r) => {
@@ -649,8 +855,10 @@
       if (ai.alive) dot(ai.x, ai.y, '#f87171', 4);
 
       if (!player.alive && !gameOver) {
-        ctx.fillStyle = 'rgba(0,0,0,0.65)';
-        ctx.fillRect(W / 2 - 125, H / 2 - 24, 250, 48);
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)';
+        ctx.fillRect(W / 2 - 130, H / 2 - 24, 260, 48);
+        ctx.strokeStyle = '#facc15';
+        ctx.strokeRect(W / 2 - 130, H / 2 - 24, 260, 48);
         ctx.fillStyle = '#facc15';
         ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center';
