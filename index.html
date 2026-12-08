@@ -13,39 +13,22 @@
     }
     canvas { display: block; width: 100%; height: 100%; }
 
-    /* Skrin Pilihan Karakter (Guna Gambar Penuh) */
+    /* Skrin Pilihan Karakter (Poster Penuh + Zon Klik Lutsinar) */
     #char-select {
       position: fixed; inset: 0; z-index: 30;
-      background: #040811 url('hero-select.jpg') center center / cover no-repeat;
+      background: #040811 url('hero-select.jpg') center center / contain no-repeat;
       display: flex; align-items: stretch; justify-content: center;
     }
     .cs-zones {
       display: flex; width: 100%; height: 100%;
     }
     .char-zone {
-      flex: 1; position: relative; cursor: pointer;
-      display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
-      padding-bottom: 24px;
-      background: linear-gradient(to top, rgba(4, 8, 17, 0.75) 0%, transparent 45%);
-      border-right: 1px solid rgba(56, 189, 248, 0.15);
+      flex: 1; cursor: pointer;
       transition: background 0.2s, box-shadow 0.2s;
     }
-    .char-zone:last-child { border-right: none; }
     .char-zone:hover, .char-zone:active {
-      background: linear-gradient(to top, rgba(37, 99, 235, 0.45) 0%, rgba(56, 189, 248, 0.12) 60%, transparent 100%);
-      box-shadow: inset 0 0 35px rgba(56, 189, 248, 0.35);
-    }
-    .zone-btn {
-      padding: 8px 20px; border-radius: 999px;
-      background: rgba(15, 23, 42, 0.88);
-      border: 2px solid #38bdf8; color: #f8fafc;
-      font-size: 13px; font-weight: 800; letter-spacing: 1px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.6);
-      transition: transform 0.12s, background 0.15s;
-    }
-    .char-zone:hover .zone-btn, .char-zone:active .zone-btn {
-      transform: scale(1.08);
-      background: #0284c7; border-color: #fef08a; color: #fff;
+      background: rgba(56, 189, 248, 0.14);
+      box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.4);
     }
 
     /* HUD Atas */
@@ -209,55 +192,13 @@
   </style>
 </head>
 <body>
-  <!-- SKRIN PILIHAN 3 KELAS KARAKTER (GAMBAR INTERAKTIF) -->
+
+  <!-- SKRIN PILIHAN 3 KELAS KARAKTER (ZON KLIK LUTSINAR) -->
   <div id="char-select">
     <div class="cs-zones">
-      <!-- Kiri: Pengawal Ronda (Fighter) -->
-      <div class="char-zone" onclick="selectClass('fighter')">
-        <div class="zone-btn">🛡️ PILIH FIGHTER</div>
-      </div>
-
-      <!-- Tengah: Juruteknik EMP (Mage) -->
-      <div class="char-zone" onclick="selectClass('mage')">
-        <div class="zone-btn">⚡ PILIH MAGE</div>
-      </div>
-
-      <!-- Kanan: Sniper Taser (Marksman) -->
-      <div class="char-zone" onclick="selectClass('marksman')">
-        <div class="zone-btn">🎯 PILIH MARKSMAN</div>
-      </div>
-    </div>
-  </div>
-
-      <div class="char-card" onclick="selectClass('marksman')">
-        <div class="char-top">
-          <div class="char-icon">🎯</div>
-          <div class="char-title">
-            <h2>Sniper Taser</h2>
-            <span class="char-role role-marksman">Marksman</span>
-          </div>
-        </div>
-        <p class="char-desc">Penembak tepat jarak jauh dengan tembakan Taser pantas dan berkuasa. Jaga jarak daripada musuh.</p>
-        <div class="stat-row"><span class="stat-label">Nyawa</span><div class="stat-track"><div class="stat-fill" style="width:55%;background:#4ade80"></div></div></div>
-        <div class="stat-row"><span class="stat-label">Jarak</span><div class="stat-track"><div class="stat-fill" style="width:95%;background:#38bdf8"></div></div></div>
-        <div class="stat-row"><span class="stat-label">EMP</span><div class="stat-track"><div class="stat-fill" style="width:45%;background:#facc15"></div></div></div>
-        <button class="btn-pick">Pilih Marksman</button>
-      </div>
-
-      <div class="char-card" onclick="selectClass('mage')">
-        <div class="char-top">
-          <div class="char-icon">⚡</div>
-          <div class="char-title">
-            <h2>Juruteknik EMP</h2>
-            <span class="char-role role-mage">Mage</span>
-          </div>
-        </div>
-        <p class="char-desc">Pakar voltan tinggi. Gelombang EMP jauh lebih luas, sangat menyakitkan, dan cooldown amat pantas.</p>
-        <div class="stat-row"><span class="stat-label">Nyawa</span><div class="stat-track"><div class="stat-fill" style="width:65%;background:#4ade80"></div></div></div>
-        <div class="stat-row"><span class="stat-label">Jarak</span><div class="stat-track"><div class="stat-fill" style="width:70%;background:#38bdf8"></div></div></div>
-        <div class="stat-row"><span class="stat-label">EMP</span><div class="stat-track"><div class="stat-fill" style="width:98%;background:#facc15"></div></div></div>
-        <button class="btn-pick">Pilih Mage</button>
-      </div>
+      <div class="char-zone" onclick="selectClass('fighter')" title="Pilih Pengawal Ronda (Fighter)"></div>
+      <div class="char-zone" onclick="selectClass('mage')" title="Pilih Juruteknik EMP (Mage)"></div>
+      <div class="char-zone" onclick="selectClass('marksman')" title="Pilih Sniper Taser (Marksman)"></div>
     </div>
   </div>
 
