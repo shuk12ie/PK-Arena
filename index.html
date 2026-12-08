@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TNB Guard Arena - Mini-MOBA 1v1</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+    html, body {
+      width: 100%; height: 100%; overflow: hidden;
+      background: #070d19; font-family: system-ui, -apple-system, sans-serif;
+      color: #f8fafc; touch-action: none;
+    }
+    canvas { display: block; width: 100%; height: 100%; }
+
+    /* HUD Atas */
+    #hud {
+      position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 14px;
+      background: rgba(11, 17, 32, 0.9); border: 1px solid #1e40af;
+      padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 800;
+      pointer-events: none; z-index: 10; box-shadow: 0 4px 14px rgba(0,0,0,0.6);
+    }
+    .blue-txt { color: #38bdf8; }
+    .red-txt { color: #f87171; }
+    .badge-tnb { color: #facc15; letter-spacing: 1px; }
+
+    /* Kawalan Kanan */
+    #controls-right {
+      position: fixed; right: 20px; bottom: 20px;
+      display: flex; align-items: flex-end; gap: 14px; z-index: 10;
+    }
+    .btn-action {
+      border: 2px solid rgba(255,255,255,0.35); border-radius: 50%;
+      color: #fff; font-weight: 800; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; cursor: pointer;
+      position: relative; overflow: hidden; transition: transform 0.08s;
+      box-shadow: 0 4px 18px rgba(0,0,0,0.6);
+    }
+    .btn-action:active { transform: scale(0.92); }
+    #btn-atk {
+      width: 78px; height: 78px;
+      background: radial-gradient(circle, #0284c7, #1e3a8a);
+      font-size: 13px; border-color: #38bdf8;
+    }
+    #btn-skill {
+      width: 64px; height: 64px;
+      background: radial-gradient(circle, #eab308, #a16207);
+      font-size: 12px; margin-bottom: 12px; border-color: #fde047; color: #0f172a;
+    }
+    .cd-overlay {
+      position: absolute; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; align-items: center; justify-content: center;
+      font-size: 18px; font-weight: 800; color: #facc15;
+    }
+
+    /* Overlay Tamat Game */
+    #overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.88);
+      display: none; flex-direction: column; align-items: center; justify-content: center;
+      gap: 16px; z-index: 20; text-align: center; padding: 20px;
+    }
+    #overlay h1 { font-size: 38px; letter-spacing: 2px; }
+    #overlay p { color: #cbd5e1; font-size: 15px; max-width: 340px; }
+    #btn-restart {
+      padding: 12px 28px; border: none; border-radius: 10px;
+      background: #0284c7; color: #fff; font-size: 15px; font-weight: 700;
+      cursor: pointer; box-shadow: 0 4px 12px rgba(2,132,199,0.4);
+    }
+    #hint {
+      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
+      font-size: 11px; color: #94a3b8; pointer-events: none; z-index: 5;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="game"></canvas>
+
+  <div id="hud">
+    <span class="blue-txt">PENGAWAL: <span id="score-blue">0</span></span>
+    <span class="badge-tnb" id="timer">00:00</span>
+    <span class="red-txt">SUSPEK: <span id="score-red">0</span></span>
+  </div>
+
+  <div id="controls-right">
+    <div id="btn-skill" class="btn-action">
+      ⚡EMP
+      <div id="skill-cd" class="cd-overlay">5</div>
+    </div>
+    <div id="btn-atk" class="btn-action">TASER</div>
+  </div>
+
+  <div id="hint">Kiri: Joystick / WASD • Kanan: TASER (Space) &amp; ⚡EMP (E)</div>
+
+  <div id="overlay">
+    <h1 id="result-title">OPERASI BERJAYA!</h1>
+    <p id="result-sub">Pencawang musuh berjaya dilumpuhkan!</p>
+    <button id="btn-restart">Ronda Semula</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('game');
+    const ctx = canvas.getContext('2d');
+
+    const WORLD_W = 2400;
+    const WORLD_H = 720;
+    const LANE_Y = WORLD_H / 2;
+
+    let W = window.innerWidth, H = window.innerHeight;
+    function resize() {
+      W = canvas.width = window.innerWidth;
+      H = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resize);
+    resize();
+
+    let gameOver = false;
+    let startTime = Date.now();
+    let scoreBlue = 0, scoreRed = 0;
+    let lastMinionSpawn = 0;
+    let projectiles = [], effects = [], minions = [], structures = [];
+    let player, ai;
+
+    // Input Keyboard
+    const keys = {};
+    window.addEventListener('keydown', e => {
+      keys[e.code] = true;
+      if (e.code === 'Space') doBasicAttack(player);
+      if (e.code === 'KeyE') doSkill(player);
+    });
+    window.addEventListener('keyup', e => keys[e.code] = false);
+
+    // Virtual Joystick
+    const joy = { active: false, id: null, bx: 100, by: H - 100, x: 100, y: H - 100, dx: 0, dy: 0, maxR: 50 };
+    canvas.addEventListener('pointerdown', e => {
+      if (e.clientX < W * 0.55 && !joy.active) {
+        joy.active = true; joy.id = e.pointerId;
+        joy.bx = e.clientX; joy.by = e.clientY;
+        joy.x = e.clientX; joy.y = e.clientY;
+        joy.dx = 0; joy.dy = 0;
+      }
+    });
+    window.addEventListener('pointermove', e => {
+      if (joy.active && e.pointerId === joy.id) {
+        const vx = e.clientX - joy.bx, vy = e.clientY - joy.by;
+        const dist = Math.hypot(vx, vy);
+        const clamped = Math.min(dist, joy.maxR);
+        const ang = Math.atan2(vy, vx);
+        joy.x = joy.bx + Math.cos(ang) * clamped;
+        joy.y = joy.by + Math.sin(ang) * clamped;
+        joy.dx = dist > 5 ? (Math.cos(ang) * (clamped / joy.maxR)) : 0;
+        joy.dy = dist > 5 ? (Math.sin(ang) * (clamped / joy.maxR)) : 0;
+      }
+    });
+    function endJoy(e) {
+      if (joy.active && e.pointerId === joy.id) {
+        joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0;
+      }
+    }
+    window.addEventListener('pointerup', endJoy);
+    window.addEventListener('pointercancel', endJoy);
+
+    document.getElementById('btn-atk').addEventListener('pointerdown', e => { e.stopPropagation(); doBasicAttack(player); });
+    document.getElementById('btn-skill').addEventListener('pointerdown', e => { e.stopPropagation(); doSkill(player); });
+    document.getElementById('btn-restart').addEventListener('click', initGame);
+
+    function createHero(team, x, y) {
+      return {
+        type: 'hero', team, x, y, r: 22,
+        hp: 650, maxHp: 650, speed: 235,
+        atkRange: 235, atkDmg: 50, atkCd: 0.55, atkTimer: 0,
+        skillCd: 5.0, skillTimer: 0,
+        alive: true, respawnTimer: 0
+      };
+    }
+
+    function initGame() {
+      gameOver = false;
+      startTime = Date.now();
+      scoreBlue = 0; scoreRed = 0;
+      projectiles = []; effects = []; minions = [];
+      document.getElementById('overlay').style.display = 'none';
+      document.getElementById('score-blue').textContent = '0';
+      document.getElementById('score-red').textContent = '0';
+
+      structures = [
+        { type: 'base',   label: 'PMU UTAMA', team: 'blue', x: 180,  y: LANE_Y, r: 48, hp: 1600, maxHp: 1600, atkRange: 275, atkDmg: 58, atkCd: 1.0, atkTimer: 0 },
+        { type: 'turret', label: 'TX-01',     team: 'blue', x: 720,  y: LANE_Y, r: 34, hp: 850,  maxHp: 850,  atkRange: 255, atkDmg: 46, atkCd: 1.0, atkTimer: 0 },
+        { type: 'turret', label: 'TX-MUSUH',  team: 'red',  x: 1680, y: LANE_Y, r: 34, hp: 850,  maxHp: 850,  atkRange: 255, atkDmg: 46, atkCd: 1.0, atkTimer: 0 },
+        { type: 'base',   label: 'MARKAS',    team: 'red',  x: 2220, y: LANE_Y, r: 48, hp: 1600, maxHp: 1600, atkRange: 275, atkDmg: 58, atkCd: 1.0, atkTimer: 0 }
+      ];
+
+      player = createHero('blue', 330, LANE_Y);
+      ai = createHero('red', 2070, LANE_Y);
+      lastMinionSpawn = -10;
+    }
+
+    function spawnMinions() {
+      for (let i = 0; i < 2; i++) {
+        const offset = (i === 0 ? -30 : 30);
+        // Dron Rondaan TNB
+        minions.push({
+          type: 'minion', team: 'blue', x: 260, y: LANE_Y + offset, r: 12,
+          hp: 165, maxHp: 165, speed: 95, atkRange: 115, atkDmg: 17, atkCd: 1.0, atkTimer: 0
+        });
+        // Bot Pencuri Kabel
+        minions.push({
+          type: 'minion', team: 'red', x: 2140, y: LANE_Y + offset, r: 12,
+          hp: 165, maxHp: 165, speed: 95, atkRange: 115, atkDmg: 17, atkCd: 1.0, atkTimer: 0
+        });
+      }
+    }
+
+    function getEnemies(team) {
+      const list = [];
+      const enemyHero = team === 'blue' ? ai : player;
+      if (enemyHero.alive) list.push(enemyHero);
+      for (const m of minions) if (m.team !== team && m.hp > 0) list.push(m);
+      for (const s of structures) if (s.team !== team && s.hp > 0) list.push(s);
+      return list;
+    }
+
+    function findNearest(unit, range, prioritizeMinions = false) {
+      const enemies = getEnemies(unit.team);
+      let best = null, bestDist = range;
+      if (prioritizeMinions) {
+        for (const e of enemies) {
+          if (e.type !== 'minion') continue;
+          const d = Math.hypot(e.x - unit.x, e.y - unit.y) - e.r;
+          if (d <= bestDist) { bestDist = d; best = e; }
+        }
+        if (best) return best;
+      }
+      for (const e of enemies) {
+        const d = Math.hypot(e.x - unit.x, e.y - unit.y) - e.r;
+        if (d <= bestDist) { bestDist = d; best = e; }
+      }
+      return best;
+    }
+
+    function fireProjectile(from, target, dmg, color, speed = 580, radius = 6, isElectric = false) {
+      projectiles.push({
+        team: from.team, x: from.x, y: from.y, target, dmg, color, speed, r: radius, isElectric
+      });
+    }
+
+    function doBasicAttack(hero) {
+      if (!hero.alive || hero.atkTimer > 0 || gameOver) return;
+      const target = findNearest(hero, hero.atkRange);
+      if (!target) return;
+      hero.atkTimer = hero.atkCd;
+      fireProjectile(hero, target, hero.atkDmg, hero.team === 'blue' ? '#38bdf8' : '#f87171', 660, 6, true);
+    }
+
+    function doSkill(hero) {
+      if (!hero.alive || hero.skillTimer > 0 || gameOver) return;
+      hero.skillTimer = hero.skillCd;
+      const aoeR = 170;
+      effects.push({ x: hero.x, y: hero.y, r: 12, maxR: aoeR, alpha: 1, color: hero.team === 'blue' ? '#facc15' : '#fb923c' });
+      for (const e of getEnemies(hero.team)) {
+        if (Math.hypot(e.x - hero.x, e.y - hero.y) <= aoeR + e.r) {
+          applyDamage(e, 140, hero.team);
+        }
+      }
+    }
+
+    function applyDamage(target, dmg, attackerTeam) {
+      if (target.hp <= 0) return;
+      target.hp -= dmg;
+      if (target.hp <= 0) {
+        target.hp = 0;
+        if (target.type === 'hero') {
+          target.alive = false;
+          target.respawnTimer = 5.0;
+          if (attackerTeam === 'blue') {
+            scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue;
+          } else {
+            scoreRed++; document.getElementById('score-red').textContent = scoreRed;
+          }
+        } else if (target.type === 'base') {
+          endGame(target.team === 'red');
+        }
+      }
+    }
+
+    function endGame(playerWon) {
+      gameOver = true;
+      const ov = document.getElementById('overlay');
+      const title = document.getElementById('result-title');
+      const sub = document.getElementById('result-sub');
+      title.textContent = playerWon ? 'PMU SELAMAT!' : 'PMU DICEROBOH!';
+      title.style.color = playerWon ? '#38bdf8' : '#f87171';
+      sub.textContent = playerWon
+        ? 'Tahniah! Markas penceroboh berjaya dilumpuhkan sepenuhnya.'
+        : 'Pencawang Utama telah rosak. Sedia untuk rondaan semula!';
+      ov.style.display = 'flex';
+    }
+
+    function updateHeroTimers(hero, dt) {
+      if (hero.atkTimer > 0) hero.atkTimer -= dt;
+      if (hero.skillTimer > 0) hero.skillTimer -= dt;
+      if (!hero.alive) {
+        hero.respawnTimer -= dt;
+        if (hero.respawnTimer <= 0) {
+          hero.alive = true;
+          hero.hp = hero.maxHp;
+          hero.x = hero.team === 'blue' ? 280 : 2120;
+          hero.y = LANE_Y;
+        }
+      } else {
+        const baseX = hero.team === 'blue' ? 180 : 2220;
+        if (Math.hypot(hero.x - baseX, hero.y - LANE_Y) < 165 && hero.hp < hero.maxHp) {
+          hero.hp = Math.min(hero.maxHp, hero.hp + 95 * dt);
+        }
+      }
+    }
+
+    function updateAI(dt) {
+      if (!ai.alive) return;
+      if (ai.hp < ai.maxHp * 0.32) {
+        const ang = Math.atan2(LANE_Y - ai.y, 2220 - ai.x);
+        ai.x += Math.cos(ang) * ai.speed * dt;
+        ai.y += Math.sin(ang) * ai.speed * dt;
+        return;
+      }
+      const target = findNearest(ai, ai.atkRange);
+      if (target) {
+        doBasicAttack(ai);
+        if (Math.hypot(target.x - ai.x, target.y - ai.y) < 145) doSkill(ai);
+      } else {
+        const ang = Math.atan2(LANE_Y - ai.y, 180 - ai.x);
+        ai.x += Math.cos(ang) * (ai.speed * 0.85) * dt;
+        ai.y += Math.sin(ang) * (ai.speed * 0.85) * dt;
+      }
+    }
+
+    function update(dt) {
+      if (gameOver) return;
+
+      const elapsed = Math.floor((Date.now() - startTime) / 1000);
+      const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+      const secs = String(elapsed % 60).padStart(2, '0');
+      document.getElementById('timer').textContent = `${mins}:${secs}`;
+
+      if (elapsed - lastMinionSpawn >= 12) {
+        lastMinionSpawn = elapsed;
+        spawnMinions();
+      }
+
+      updateHeroTimers(player, dt);
+      updateHeroTimers(ai, dt);
+
+      if (player.alive) {
+        let mx = joy.dx, my = joy.dy;
+        if (keys['KeyW'] || keys['ArrowUp']) my -= 1;
+        if (keys['KeyS'] || keys['ArrowDown']) my += 1;
+        if (keys['KeyA'] || keys['ArrowLeft']) mx -= 1;
+        if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
+        const mag = Math.hypot(mx, my);
+        if (mag > 0.05) {
+          const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag);
+          player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + nx * player.speed * dt));
+          player.y = Math.max(120, Math.min(WORLD_H - 120, player.y + ny * player.speed * dt));
+        }
+      }
+
+      const cdEl = document.getElementById('skill-cd');
+      if (player.skillTimer > 0) {
+        cdEl.style.display = 'flex';
+        cdEl.textContent = Math.ceil(player.skillTimer);
+      } else {
+        cdEl.style.display = 'none';
+      }
+
+      updateAI(dt);
+
+      for (const m of minions) {
+        if (m.hp <= 0) continue;
+        if (m.atkTimer > 0) m.atkTimer -= dt;
+        const target = findNearest(m, m.atkRange);
+        if (target) {
+          if (m.atkTimer <= 0) {
+            m.atkTimer = m.atkCd;
+            fireProjectile(m, target, m.atkDmg, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 430, 4, false);
+          }
+        } else {
+          m.x += (m.team === 'blue' ? 1 : -1) * m.speed * dt;
+        }
+      }
+      minions = minions.filter(m => m.hp > 0);
+
+      for (const s of structures) {
+        if (s.hp <= 0) continue;
+        if (s.atkTimer > 0) s.atkTimer -= dt;
+        const target = findNearest(s, s.atkRange, true);
+        if (target && s.atkTimer <= 0) {
+          s.atkTimer = s.atkCd;
+          fireProjectile(s, target, s.atkDmg, s.team === 'blue' ? '#facc15' : '#ef4444', 560, 7, true);
+        }
+      }
+
+      for (const p of projectiles) {
+        if (!p.target || p.target.hp <= 0 || (p.target.type === 'hero' && !p.target.alive)) {
+          p.dead = true; continue;
+        }
+        const dx = p.target.x - p.x, dy = p.target.y - p.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < p.target.r + p.r) {
+          applyDamage(p.target, p.dmg, p.team);
+          p.dead = true;
+        } else {
+          p.x += (dx / dist) * p.speed * dt;
+          p.y += (dy / dist) * p.speed * dt;
+        }
+      }
+      projectiles = projectiles.filter(p => !p.dead);
+
+      for (const ef of effects) {
+        ef.r += (ef.maxR - ef.r) * 10 * dt;
+        ef.alpha -= 2.4 * dt;
+      }
+      effects = effects.filter(ef => ef.alpha > 0);
+    }
+
+    function drawBar(x, y, w, h, ratio, color) {
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(x - w / 2, y, w, h);
+      ctx.fillStyle = color;
+      ctx.fillRect(x - w / 2, y, w * Math.max(0, ratio), h);
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+      ctx.strokeRect(x - w / 2, y, w, h);
+    }
+
+    // Lukis Persekitaran Pencawang TNB
+    function drawSubstationEnvironment() {
+      // Kawasan batu kerikil pencawang
+      ctx.fillStyle = '#0b1220';
+      ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+
+      // Grid lantai industri
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.25)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < WORLD_W; x += 80) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke();
+      }
+      for (let y = 0; y < WORLD_H; y += 80) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke();
+      }
+
+      // Pagar Keselamatan Atas & Bawah
+      ctx.strokeStyle = '#475569';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 90); ctx.lineTo(WORLD_W, 90);
+      ctx.moveTo(0, WORLD_H - 90); ctx.lineTo(WORLD_W, WORLD_H - 90);
+      ctx.stroke();
+
+      // Tiang Menara Pylon & Transformer Hiasan di tepi pagar
+      for (let x = 220; x < WORLD_W; x += 380) {
+        // Pylon Atas
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 24, 20, 48, 52);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x - 24, 20, 48, 52);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('⚡132kV', x, 50);
+
+        // Pylon Bawah
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(x - 24, WORLD_H - 72, 48, 52);
+        ctx.strokeStyle = '#475569';
+        ctx.strokeRect(x - 24, WORLD_H - 72, 48, 52);
+        ctx.fillStyle = '#94a3b8';
+        ctx.font = 'bold 11px sans-serif';
+        ctx.fillText('TNB PMU', x, WORLD_H - 42);
+      }
+
+      // Laluan Rondaan (Jalan Tar Tengah)
+      ctx.fillStyle = '#162032';
+      ctx.fillRect(0, LANE_Y - 125, WORLD_W, 250);
+
+      // Garisan Amaran Kuning-Hitam Tepi Jalan
+      for (let x = 0; x < WORLD_W; x += 40) {
+        ctx.fillStyle = (x / 40) % 2 === 0 ? '#eab308' : '#0f172a';
+        ctx.fillRect(x, LANE_Y - 125, 40, 8);
+        ctx.fillRect(x, LANE_Y + 117, 40, 8);
+      }
+
+      // Garisan Putus Tengah Jalan
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.setLineDash([22, 18]);
+      ctx.beginPath();
+      ctx.moveTo(0, LANE_Y); ctx.lineTo(WORLD_W, LANE_Y);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Lukis Struktur Transformer & Pencawang Utama
+    function drawStructure(s) {
+      // Bulatan jarak tembakan voltan
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.atkRange, 0, Math.PI * 2);
+      ctx.strokeStyle = s.team === 'blue' ? 'rgba(56,189,248,0.14)' : 'rgba(248,113,113,0.14)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      const size = s.r * 1.7;
+      // Tapak konkrit
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(s.x - size/2 - 6, s.y - size/2 - 6, size + 12, size + 12);
+
+      // Badan Transformer / PMU
+      ctx.fillStyle = s.team === 'blue' ? '#1d4ed8' : '#b91c1c';
+      ctx.fillRect(s.x - size/2, s.y - size/2, size, size);
+      ctx.strokeStyle = s.team === 'blue' ? '#38bdf8' : '#f87171';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(s.x - size/2, s.y - size/2, size, size);
+
+      // Gegelung penyejuk (cooling fins)
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(s.x - size/2 + 6, s.y - size/2 + 6, size - 12, 8);
+      ctx.fillRect(s.x - size/2 + 6, s.y + size/2 - 14, size - 12, 8);
+
+      // Simbol & Label
+      ctx.fillStyle = '#facc15';
+      ctx.font = 'bold 16px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('⚡', s.x, s.y + 2);
+
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 10px sans-serif';
+      ctx.fillText(s.label, s.x, s.y + size/2 + 16);
+
+      drawBar(s.x, s.y - size/2 - 18, 70, 7, s.hp / s.maxHp, s.team === 'blue' ? '#38bdf8' : '#f87171');
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, W, H);
+
+      const camX = Math.max(0, Math.min(WORLD_W - W, player.x - W / 2));
+      const camY = Math.max(0, Math.min(WORLD_H - H, player.y - H / 2));
+
+      ctx.save();
+      ctx.translate(-camX, -camY);
+
+      drawSubstationEnvironment();
+
+      for (const s of structures) if (s.hp > 0) drawStructure(s);
+
+      // Lukis Minion (Dron Rondaan vs Pencuri Kabel)
+      for (const m of minions) {
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fillStyle = m.team === 'blue' ? '#38bdf8' : '#f87171';
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        drawBar(m.x, m.y - m.r - 10, 26, 4, m.hp / m.maxHp, m.team === 'blue' ? '#38bdf8' : '#f87171');
+      }
+
+      // Lukis Hero (Pengawal TNB vs Suspek)
+      for (const h of [player, ai]) {
+        if (!h.alive) continue;
+        if (h === player) {
+          ctx.beginPath();
+          ctx.arc(h.x, h.y, h.atkRange, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+        }
+        ctx.beginPath();
+        ctx.arc(h.x, h.y, h.r, 0, Math.PI * 2);
+        ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626';
+        ctx.fill();
+        ctx.lineWidth = 3;
+        ctx.strokeStyle = h.team === 'blue' ? '#facc15' : '#ffffff';
+        ctx.stroke();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 10px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(h === player ? 'GUARD' : 'SUSPEK', h.x, h.y + 4);
+        drawBar(h.x, h.y - h.r - 15, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
+      }
+
+      // Lukis Projectiles (Pancaran Elektrik)
+      for (const p of projectiles) {
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = p.color;
+        ctx.fill();
+        if (p.isElectric) {
+          ctx.strokeStyle = '#fef08a';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+      }
+
+      // Lukis Gelombang EMP
+      for (const ef of effects) {
+        ctx.beginPath();
+        ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
+        ctx.strokeStyle = ef.color;
+        ctx.globalAlpha = Math.max(0, ef.alpha);
+        ctx.lineWidth = 7;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+
+      // Virtual Joystick
+      if (joy.active) {
+        ctx.beginPath();
+        ctx.arc(joy.bx, joy.by, joy.maxR, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(56,189,248,0.5)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(joy.x, joy.y, 22, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(56,189,248,0.85)';
+        ctx.fill();
+      }
+
+      // Minimap (Bucu Kiri Atas)
+      const mw = 154, mh = 46, mx = 12, my = 12;
+      ctx.fillStyle = 'rgba(11, 17, 32, 0.9)';
+      ctx.fillRect(mx, my, mw, mh);
+      ctx.strokeStyle = '#1e40af';
+      ctx.strokeRect(mx, my, mw, mh);
+
+      const dot = (wx, wy, col, r) => {
+        ctx.beginPath();
+        ctx.arc(mx + (wx / WORLD_W) * mw, my + (wy / WORLD_H) * mh, r, 0, Math.PI * 2);
+        ctx.fillStyle = col; ctx.fill();
+      };
+      for (const s of structures) if (s.hp > 0) dot(s.x, s.y, s.team === 'blue' ? '#38bdf8' : '#ef4444', 3.5);
+      for (const m of minions) dot(m.x, m.y, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 1.5);
+      if (player.alive) dot(player.x, player.y, '#22c55e', 4);
+      if (ai.alive) dot(ai.x, ai.y, '#f87171', 4);
+
+      if (!player.alive && !gameOver) {
+        ctx.fillStyle = 'rgba(0,0,0,0.65)';
+        ctx.fillRect(W / 2 - 125, H / 2 - 24, 250, 48);
+        ctx.fillStyle = '#facc15';
+        ctx.font = 'bold 16px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`Sedia bertugas dalam ${Math.ceil(player.respawnTimer)}s...`, W / 2, H / 2 + 6);
+      }
+    }
+
+    let lastTime = performance.now();
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      update(dt);
+      draw();
+      requestAnimationFrame(loop);
+    }
+
+    initGame();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
