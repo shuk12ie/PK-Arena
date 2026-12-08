@@ -31,6 +31,30 @@
       box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.4);
     }
 
+    /* Kanvas Animasi Kuasa (Sentiasa Hidup di Lapisan Atas) */
+    #cs-fx {
+      position: absolute; inset: 0; width: 100%; height: 100%;
+      pointer-events: none; z-index: 5;
+    }
+    .cs-zones {
+      position: relative; z-index: 2;
+      display: flex; width: 100%; height: 100%;
+    }
+    .char-zone {
+      flex: 1; cursor: pointer;
+      animation: auraPulse 2.4s infinite ease-in-out;
+    }
+    .char-zone:nth-child(2) { animation-delay: 0.8s; }
+    .char-zone:nth-child(3) { animation-delay: 1.6s; }
+
+    @keyframes auraPulse {
+      0%, 100% { box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.08); }
+      50%      { box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.32); }
+    }
+    .char-zone:active {
+      background: rgba(56, 189, 248, 0.22);
+    }
+
     /* HUD Atas */
     #hud {
       position: fixed; top: 10px; left: 50%; transform: translateX(-50%);
@@ -193,8 +217,9 @@
 </head>
 <body>
 
-  <!-- SKRIN PILIHAN 3 KELAS KARAKTER (ZON KLIK LUTSINAR) -->
+  <!-- SKRIN PILIHAN 3 KELAS KARAKTER (POSTER + ANIMASI KUASA) -->
   <div id="char-select">
+    <canvas id="cs-fx"></canvas>
     <div class="cs-zones">
       <div class="char-zone" onclick="selectClass('fighter')" title="Pilih Pengawal Ronda (Fighter)"></div>
       <div class="char-zone" onclick="selectClass('mage')" title="Pilih Juruteknik EMP (Mage)"></div>
@@ -1283,6 +1308,183 @@
       requestAnimationFrame(loop);
     }
     requestAnimationFrame(loop);
+
+    // ==========================================
+    // 1. MUZIK LATAR RANCAK (132 BPM SYNTH-ACTION)
+    // ==========================================
+    const BGM = {
+      playing: false,
+      timer: null,
+      step: 0,
+      // Corak bass & melodi rancak (frekuensi Hz)
+      bassNotes: [110, 110, 130.8, 110, 146.8, 146.8, 130.8, 98],
+      leadNotes: [440, 0, 523.25, 659.25, 587.33, 0, 523.25, 392, 440, 523.25, 659.25, 0, 783.99, 659.25, 523.25, 0],
+
+      start() {
+        if (this.playing) return;
+        SoundFX.init();
+        if (!SoundFX.ctx) return;
+        this.playing = true;
+        const stepMs = (60 / 132 / 2) * 1000; // 132 BPM (8th notes)
+        this.timer = setInterval(() => this.tick(), stepMs);
+      },
+
+      tick() {
+        if (SoundFX.muted || !SoundFX.ctx || SoundFX.ctx.state !== 'running') return;
+        const ctx = SoundFX.ctx;
+        const now = ctx.currentTime;
+        const s = this.step++;
+
+        // Kick Drum (Setiap rentak 1 & 3)
+        if (s % 2 === 0) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(145, now);
+          osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+          g.gain.setValueAtTime(0.22, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.12);
+        }
+
+        // Hi-Hat (Setiap rentak ganjil)
+        if (s % 2 === 1) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'square';
+          osc.frequency.setValueAtTime(6500 + Math.random() * 1500, now);
+          g.gain.setValueAtTime(0.025, now);
+          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(now); osc.stop(now + 0.04);
+        }
+
+        // Synth Bass Rancak
+        const bFreq = this.bassNotes[s % this.bassNotes.length];
+        const bOsc = ctx.createOscillator(), bG = ctx.createGain();
+        bOsc.type = 'sawtooth';
+        bOsc.frequency.setValueAtTime(bFreq, now);
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass'; filter.frequency.setValueAtTime(520, now);
+        bG.gain.setValueAtTime(0.09, now);
+        bG.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        bOsc.connect(filter); filter.connect(bG); bG.connect(ctx.destination);
+        bOsc.start(now); bOsc.stop(now + 0.19);
+
+        // Melodi Lead Arpeggio
+        const lFreq = this.leadNotes[s % this.leadNotes.length];
+        if (lFreq > 0) {
+          const lOsc = ctx.createOscillator(), lG = ctx.createGain();
+          lOsc.type = 'triangle';
+          lOsc.frequency.setValueAtTime(lFreq, now);
+          lG.gain.setValueAtTime(0.06, now);
+          lG.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          lOsc.connect(lG); lG.connect(ctx.destination);
+          lOsc.start(now); lOsc.stop(now + 0.17);
+        }
+      }
+    };
+
+    // Mula muzik automatik pada sentuhan / klik pertama
+    window.addEventListener('pointerdown', () => BGM.start(), { once: true });
+    window.addEventListener('keydown', () => BGM.start(), { once: true });
+
+    // ==========================================
+    // 2. ANIMASI KUASA 3 KARAKTER (SKRIN PILIH)
+    // ==========================================
+    const csCanvas = document.getElementById('cs-fx');
+    const csCtx = csCanvas.getContext('2d');
+    const csSparks = Array.from({ length: 36 }, () => ({
+      x: Math.random(), y: Math.random(),
+      vy: -0.08 - Math.random() * 0.14,
+      r: 1.5 + Math.random() * 2.5,
+      col: ['#38bdf8', '#facc15', '#4ade80'][Math.floor(Math.random() * 3)]
+    }));
+
+    function drawBolt(c, x1, y1, x2, y2, color) {
+      c.save();
+      c.strokeStyle = color; c.shadowBlur = 14; c.shadowColor = color; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(x1, y1);
+      for (let i = 1; i < 5; i++) {
+        const t = i / 5;
+        c.lineTo(x1 + (x2 - x1) * t + (Math.random() - 0.5) * 20, y1 + (y2 - y1) * t + (Math.random() - 0.5) * 20);
+      }
+      c.lineTo(x2, y2); c.stroke(); c.restore();
+    }
+
+    function animateCharSelect(now) {
+      const selEl = document.getElementById('char-select');
+      if (selEl && selEl.style.display !== 'none') {
+        const cw = csCanvas.width = selEl.clientWidth;
+        const ch = csCanvas.height = selEl.clientHeight;
+        const t = now * 0.001;
+        csCtx.clearRect(0, 0, cw, ch);
+
+        // 1) KIRI — FIGHTER: Gelombang Perisai Tenaga Berganda (Sentiasa Hidup)
+        const fx = cw * 0.21, fy = ch * 0.54;
+        for (let k = 0; k < 2; k++) {
+          const prog = ((t * 0.8 + k * 0.5) % 1);
+          const shieldR = 35 + prog * 75;
+          csCtx.save();
+          csCtx.shadowBlur = 16; csCtx.shadowColor = '#4ade80';
+          csCtx.strokeStyle = `rgba(74, 222, 128, ${(1 - prog) * 0.85})`;
+          csCtx.lineWidth = 3.5;
+          csCtx.beginPath(); csCtx.arc(fx, fy, shieldR, -0.95, 0.95); csCtx.stroke();
+          csCtx.restore();
+        }
+        if (Math.random() < 0.22) drawBolt(csCtx, fx - 28, fy - 42, fx + 35, fy + 42, '#38bdf8');
+
+        // 2) TENGAH — MAGE: 3 Orb EMP Berpusing + Kilat Voltan Tinggi
+        const mx = cw * 0.50, my = ch * 0.48;
+        for (let i = 0; i < 3; i++) {
+          const ang = t * 3.0 + (i * Math.PI * 2) / 3;
+          const ox = mx + Math.cos(ang) * (cw * 0.10);
+          const oy = my + Math.sin(ang) * (ch * 0.15);
+          csCtx.save();
+          csCtx.shadowBlur = 22; csCtx.shadowColor = '#38bdf8';
+          csCtx.fillStyle = '#ffffff';
+          csCtx.beginPath(); csCtx.arc(ox, oy, 8, 0, Math.PI * 2); csCtx.fill();
+          csCtx.strokeStyle = '#facc15'; csCtx.lineWidth = 2.5; csCtx.stroke();
+          csCtx.restore();
+          if (Math.random() < 0.25) drawBolt(csCtx, mx, my, ox, oy, '#facc15');
+        }
+
+        // 3) KANAN — MARKSMAN: Sasaran Laser Sniper Mengimbas + Garisan Laser
+        const sx = cw * 0.79 + Math.sin(t * 2.4) * (cw * 0.035);
+        const sy = ch * 0.50 + Math.cos(t * 1.9) * (ch * 0.045);
+        csCtx.save();
+        // Garisan laser merah dari laras ke sasaran
+        csCtx.strokeStyle = 'rgba(239, 68, 68, 0.45)'; csCtx.lineWidth = 1.5;
+        csCtx.beginPath(); csCtx.moveTo(cw * 0.72, ch * 0.52); csCtx.lineTo(sx, sy); csCtx.stroke();
+
+        // Bulatan Reticle Sniper
+        csCtx.strokeStyle = 'rgba(56, 189, 248, 0.95)'; csCtx.lineWidth = 2.2;
+        csCtx.shadowBlur = 14; csCtx.shadowColor = '#38bdf8';
+        csCtx.beginPath(); csCtx.arc(sx, sy, 24, 0, Math.PI * 2); csCtx.stroke();
+        csCtx.beginPath();
+        csCtx.moveTo(sx - 34, sy); csCtx.lineTo(sx - 12, sy);
+        csCtx.moveTo(sx + 12, sy); csCtx.lineTo(sx + 34, sy);
+        csCtx.moveTo(sx, sy - 34); csCtx.lineTo(sx, sy - 12);
+        csCtx.moveTo(sx, sy + 12); csCtx.lineTo(sx, sy + 34);
+        csCtx.stroke();
+
+        // Titik Laser Merah Berkelip
+        csCtx.fillStyle = '#ef4444';
+        csCtx.beginPath(); csCtx.arc(sx, sy, 3.5 + Math.sin(t * 10) * 1.2, 0, Math.PI * 2); csCtx.fill();
+        csCtx.restore();
+
+        // Percikan Tenaga Terapung di Seluruh Skrin
+        for (const sp of csSparks) {
+          sp.y += sp.vy * 0.016;
+          if (sp.y < 0) { sp.y = 1; sp.x = Math.random(); }
+          csCtx.fillStyle = sp.col;
+          csCtx.globalAlpha = 0.75;
+          csCtx.beginPath(); csCtx.arc(sp.x * cw, sp.y * ch, sp.r, 0, Math.PI * 2); csCtx.fill();
+        }
+        csCtx.globalAlpha = 1;
+      }
+      requestAnimationFrame(animateCharSelect);
+    }
+    
   </script>
 </body>
 </html>
