@@ -213,6 +213,52 @@
       .btn-pick { padding: 6px; font-size: 12px; }
       #hint { display: none; }
     }
+
+    /* Butang Pause (Sebelah Butang Fullscreen) */
+    #btn-pause {
+      position: fixed; top: 10px; right: 108px; z-index: 15;
+      width: 40px; height: 40px; border-radius: 50%;
+      background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
+      color: #f8fafc; font-size: 16px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+    }
+
+    /* Modal Menu Pause */
+    #pause-menu {
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(2, 6, 23, 0.85);
+      backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center;
+      padding: 16px;
+    }
+    .pause-box {
+      width: 100%; max-width: 300px;
+      background: #0f172a; border: 2px solid #2563eb;
+      border-radius: 16px; padding: 20px;
+      display: flex; flex-direction: column; gap: 10px;
+      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    }
+    .pause-box h2 { color: #38bdf8; font-size: 20px; letter-spacing: 1px; margin-bottom: 4px; }
+    .pause-btn {
+      padding: 11px; border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      color: #fff; background: #1e293b; border: 1px solid #334155;
+      transition: transform 0.1s, background 0.15s;
+    }
+    .pause-btn:active { transform: scale(0.96); }
+    .pause-btn.resume { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
+    .pause-btn.danger { background: rgba(185, 28, 28, 0.85); border-color: #f87171; }
+
+    /* Panel Setting Dalam Pause */
+    #settings-panel {
+      display: none; flex-direction: column; gap: 10px;
+      background: #090f1c; padding: 12px; border-radius: 10px;
+      border: 1px solid #1e3a8a; text-align: left; font-size: 13px;
+    }
+    .set-row { display: flex; justify-content: space-between; align-items: center; color: #cbd5e1; }
+    .set-row input { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
+    
   </style>
 </head>
 <body>
@@ -244,6 +290,36 @@
 
   <button id="btn-mute" title="Buka/Tutup Bunyi">🔊</button>
   <button id="btn-fs" title="Skrin Penuh & Melintang">⛶</button>
+  <button id="btn-pause" title="Pause Game">⏸️</button>
+
+  <!-- MENU PAUSE -->
+  <div id="pause-menu">
+    <div class="pause-box">
+      <h2>⏸️ OPERASI DIHENTIKAN</h2>
+
+      <button class="pause-btn resume" onclick="togglePause(false)">▶️ Sambung Main</button>
+      <button class="pause-btn" onclick="pauseRestart()">🔄 Restart Game</button>
+      <button class="pause-btn" onclick="toggleSettingsPanel()">⚙️ Setting</button>
+
+      <!-- Sub-menu Setting -->
+      <div id="settings-panel">
+        <label class="set-row">
+          <span>🎵 Muzik Latar (BGM)</span>
+          <input type="checkbox" id="chk-bgm" checked onchange="applySettings()">
+        </label>
+        <label class="set-row">
+          <span>🔊 Kesan Bunyi (SFX)</span>
+          <input type="checkbox" id="chk-sfx" checked onchange="applySettings()">
+        </label>
+        <label class="set-row">
+          <span>🌧️ Efek Hujan Malam</span>
+          <input type="checkbox" id="chk-rain" checked onchange="applySettings()">
+        </label>
+      </div>
+
+      <button class="pause-btn danger" onclick="exitToLounge()">🚪 Tamat &amp; Kembali ke Lounge</button>
+    </div>
+  </div>
 
   <div id="rotate-warning">
     <div class="phone-icon">📱</div>
@@ -406,6 +482,66 @@
         osc.start(now); osc.stop(now + 0.29);
       }
     };
+
+    let isPaused = false;
+    let pauseStartTime = 0;
+    let showRain = true;
+
+    function togglePause(forceState) {
+      if (!gameStarted || gameOver) return;
+      isPaused = (typeof forceState === 'boolean') ? forceState : !isPaused;
+      document.getElementById('pause-menu').style.display = isPaused ? 'flex' : 'none';
+      if (isPaused) {
+        pauseStartTime = Date.now();
+      } else {
+        // Laraskan masa supaya timer game tidak melompat selepas unpause
+        startTime += (Date.now() - pauseStartTime);
+        document.getElementById('settings-panel').style.display = 'none';
+      }
+    }
+
+    function pauseRestart() {
+      isPaused = false;
+      document.getElementById('pause-menu').style.display = 'none';
+      document.getElementById('settings-panel').style.display = 'none';
+      initGame();
+    }
+
+    function toggleSettingsPanel() {
+      const panel = document.getElementById('settings-panel');
+      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
+    }
+
+    function applySettings() {
+      const bgmOn = document.getElementById('chk-bgm').checked;
+      const sfxOn = document.getElementById('chk-sfx').checked;
+      showRain = document.getElementById('chk-rain').checked;
+
+      SoundFX.muted = !sfxOn;
+      btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
+      if (typeof BGM !== 'undefined') {
+        if (!bgmOn && BGM.playing) { clearInterval(BGM.timer); BGM.playing = false; }
+        else if (bgmOn && !BGM.playing) { BGM.start(); }
+      }
+    }
+
+    function exitToLounge() {
+      isPaused = false;
+      gameStarted = false;
+      document.getElementById('pause-menu').style.display = 'none';
+      document.getElementById('settings-panel').style.display = 'none';
+      document.getElementById('char-select').style.display = 'flex';
+    }
+
+    document.getElementById('btn-pause').addEventListener('click', e => {
+      e.stopPropagation();
+      togglePause();
+    });
+
+    // Boleh juga tekan kekunci ESC di PC untuk Pause
+    window.addEventListener('keydown', e => {
+      if (e.code === 'Escape') togglePause();
+    });
 
     const btnMute = document.getElementById('btn-mute');
     btnMute.addEventListener('click', e => {
@@ -869,7 +1005,7 @@
         if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); }
       }
 
-      if (!gameStarted || gameOver) return;
+      if (!gameStarted || gameOver || isPaused) return;
 
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       document.getElementById('timer').textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
@@ -1266,14 +1402,16 @@
       ctx.globalAlpha = 1;
       ctx.restore();
 
-      ctx.strokeStyle = 'rgba(148, 197, 255, 0.16)';
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      for (const r of rainDrops) {
-        ctx.moveTo(r.x, r.y);
-        ctx.lineTo(r.x - r.len * 0.25, r.y + r.len);
+      if (showRain) {
+        ctx.strokeStyle = 'rgba(148, 197, 255, 0.16)';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        for (const r of rainDrops) {
+          ctx.moveTo(r.x, r.y);
+          ctx.lineTo(r.x - r.len * 0.25, r.y + r.len);
+        }
+        ctx.stroke();
       }
-      ctx.stroke();
 
       if (joy.active) {
         ctx.beginPath(); ctx.arc(joy.bx, joy.by, joy.maxR, 0, Math.PI * 2);
@@ -1291,13 +1429,7 @@
       if (player.alive) dot(player.x, player.y, '#22c55e', 4);
       if (ai.alive) dot(ai.x, ai.y, '#f87171', 4);
 
-      if (!player.alive && !gameOver) {
-        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)'; ctx.fillRect(W/2 - 130, H/2 - 24, 260, 48);
-        ctx.strokeStyle = '#facc15'; ctx.strokeRect(W/2 - 130, H/2 - 24, 260, 48);
-        ctx.fillStyle = '#facc15'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText(`Sedia bertugas dalam ${Math.ceil(player.respawnTimer)}s...`, W/2, H/2 + 6);
-      }
-    }
+      if (!player.alive && !gameOver
 
     let lastTime = performance.now();
     function loop(now) {
