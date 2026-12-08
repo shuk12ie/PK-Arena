@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TNB Guard Arena - Operasi Malam (Orb Tenaga)</title>
+  <title>TNB Guard Arena - Operasi Malam</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -13,25 +13,12 @@
     }
     canvas { display: block; width: 100%; height: 100%; }
 
-    /* Skrin Pilihan Karakter (Poster Penuh + Zon Klik Lutsinar) */
+    /* Skrin Pilihan Karakter (Poster Penuh + Animasi Kuasa Kekal) */
     #char-select {
       position: fixed; inset: 0; z-index: 30;
       background: #040811 url('hero-select.jpg') center center / contain no-repeat;
       display: flex; align-items: stretch; justify-content: center;
     }
-    .cs-zones {
-      display: flex; width: 100%; height: 100%;
-    }
-    .char-zone {
-      flex: 1; cursor: pointer;
-      transition: background 0.2s, box-shadow 0.2s;
-    }
-    .char-zone:hover, .char-zone:active {
-      background: rgba(56, 189, 248, 0.14);
-      box-shadow: inset 0 0 40px rgba(56, 189, 248, 0.4);
-    }
-
-    /* Kanvas Animasi Kuasa (Sentiasa Hidup di Lapisan Atas) */
     #cs-fx {
       position: absolute; inset: 0; width: 100%; height: 100%;
       pointer-events: none; z-index: 5;
@@ -46,14 +33,11 @@
     }
     .char-zone:nth-child(2) { animation-delay: 0.8s; }
     .char-zone:nth-child(3) { animation-delay: 1.6s; }
-
     @keyframes auraPulse {
       0%, 100% { box-shadow: inset 0 0 18px rgba(56, 189, 248, 0.08); }
       50%      { box-shadow: inset 0 0 42px rgba(56, 189, 248, 0.32); }
     }
-    .char-zone:active {
-      background: rgba(56, 189, 248, 0.22);
-    }
+    .char-zone:active { background: rgba(56, 189, 248, 0.22); }
 
     /* HUD Atas */
     #hud {
@@ -98,21 +82,52 @@
       transition: width 0.2s;
     }
 
-    /* Butang Audio */
-    #btn-mute {
-      position: fixed; top: 10px; right: 12px; z-index: 15;
+    /* Butang Atas Kanan (Audio, Fullscreen, Pause) */
+    .top-btn {
+      position: fixed; top: 10px; z-index: 15;
       width: 40px; height: 40px; border-radius: 50%;
       background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
-      color: #f8fafc; font-size: 18px; cursor: pointer;
+      color: #f8fafc; font-size: 17px; cursor: pointer;
       display: flex; align-items: center; justify-content: center;
       box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     }
+    #btn-mute { right: 12px; }
+    #btn-fs { right: 60px; }
+    #btn-pause { right: 108px; font-size: 15px; }
+
+    /* Modal Menu Pause */
+    #pause-menu {
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(2, 6, 23, 0.85); backdrop-filter: blur(4px);
+      display: none; align-items: center; justify-content: center; padding: 16px;
+    }
+    .pause-box {
+      width: 100%; max-width: 300px;
+      background: #0f172a; border: 2px solid #2563eb; border-radius: 16px;
+      padding: 20px; display: flex; flex-direction: column; gap: 10px;
+      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.7);
+    }
+    .pause-box h2 { color: #38bdf8; font-size: 19px; letter-spacing: 1px; margin-bottom: 4px; }
+    .pause-btn {
+      padding: 11px; border: none; border-radius: 10px;
+      font-size: 14px; font-weight: 800; cursor: pointer;
+      color: #fff; background: #1e293b; border: 1px solid #334155;
+    }
+    .pause-btn:active { transform: scale(0.96); }
+    .pause-btn.resume { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
+    .pause-btn.danger { background: rgba(185, 28, 28, 0.85); border-color: #f87171; }
+    #settings-panel {
+      display: none; flex-direction: column; gap: 10px;
+      background: #090f1c; padding: 12px; border-radius: 10px;
+      border: 1px solid #1e3a8a; text-align: left; font-size: 13px;
+    }
+    .set-row { display: flex; justify-content: space-between; align-items: center; color: #cbd5e1; }
+    .set-row input { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
 
     /* Kawalan Kanan */
     #controls-right {
       position: fixed; right: 18px; bottom: 18px;
-      width: 210px; height: 175px; z-index: 10;
-      pointer-events: none;
+      width: 210px; height: 175px; z-index: 10; pointer-events: none;
     }
     .btn-action {
       position: absolute; pointer-events: auto;
@@ -169,21 +184,10 @@
     }
     #hint {
       position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
-      font-size: 10px; color: #94a3b8; pointer-events: none; z-index: 5;
-      white-space: nowrap;
+      font-size: 10px; color: #94a3b8; pointer-events: none; z-index: 5; white-space: nowrap;
     }
 
-    /* Butang Fullscreen (Sebelah Butang Bunyi) */
-    #btn-fs {
-      position: fixed; top: 10px; right: 60px; z-index: 15;
-      width: 40px; height: 40px; border-radius: 50%;
-      background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
-      color: #f8fafc; font-size: 18px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-
-    /* Amaran Pusing Telefon (Hanya keluar bila Portrait di phone) */
+    /* Amaran Pusing Telefon (Hanya Portrait di Telefon) */
     #rotate-warning {
       position: fixed; inset: 0; z-index: 999;
       background: #040811; color: #f8fafc;
@@ -191,9 +195,7 @@
       align-items: center; justify-content: center;
       text-align: center; padding: 24px; gap: 14px;
     }
-    #rotate-warning .phone-icon {
-      font-size: 54px; animation: tiltPhone 1.8s infinite ease-in-out;
-    }
+    #rotate-warning .phone-icon { font-size: 54px; animation: tiltPhone 1.8s infinite ease-in-out; }
     @keyframes tiltPhone {
       0%, 20% { transform: rotate(0deg); }
       50%, 80% { transform: rotate(-90deg); }
@@ -202,67 +204,10 @@
     @media (orientation: portrait) and (max-width: 900px) {
       #rotate-warning { display: flex; }
     }
-
-    /* Kemaskan skrin pilih karakter untuk phone landscape */
-    @media (max-height: 500px) {
-      #char-select { justify-content: flex-start; padding: 10px; }
-      .cs-header { margin-bottom: 8px; }
-      .cs-header h1 { font-size: 20px; }
-      .char-card { padding: 10px; gap: 6px; flex: 1 1 180px; }
-      .char-desc { display: none; } /* Sembunyi teks panjang di skrin kecil */
-      .btn-pick { padding: 6px; font-size: 12px; }
-      #hint { display: none; }
-    }
-
-    /* Butang Pause (Sebelah Butang Fullscreen) */
-    #btn-pause {
-      position: fixed; top: 10px; right: 108px; z-index: 15;
-      width: 40px; height: 40px; border-radius: 50%;
-      background: rgba(10, 18, 35, 0.92); border: 1px solid #2563eb;
-      color: #f8fafc; font-size: 16px; cursor: pointer;
-      display: flex; align-items: center; justify-content: center;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.5);
-    }
-
-    /* Modal Menu Pause */
-    #pause-menu {
-      position: fixed; inset: 0; z-index: 40;
-      background: rgba(2, 6, 23, 0.85);
-      backdrop-filter: blur(4px);
-      display: none; align-items: center; justify-content: center;
-      padding: 16px;
-    }
-    .pause-box {
-      width: 100%; max-width: 300px;
-      background: #0f172a; border: 2px solid #2563eb;
-      border-radius: 16px; padding: 20px;
-      display: flex; flex-direction: column; gap: 10px;
-      text-align: center; box-shadow: 0 10px 30px rgba(0,0,0,0.7);
-    }
-    .pause-box h2 { color: #38bdf8; font-size: 20px; letter-spacing: 1px; margin-bottom: 4px; }
-    .pause-btn {
-      padding: 11px; border: none; border-radius: 10px;
-      font-size: 14px; font-weight: 800; cursor: pointer;
-      color: #fff; background: #1e293b; border: 1px solid #334155;
-      transition: transform 0.1s, background 0.15s;
-    }
-    .pause-btn:active { transform: scale(0.96); }
-    .pause-btn.resume { background: linear-gradient(135deg, #0284c7, #2563eb); border-color: #38bdf8; }
-    .pause-btn.danger { background: rgba(185, 28, 28, 0.85); border-color: #f87171; }
-
-    /* Panel Setting Dalam Pause */
-    #settings-panel {
-      display: none; flex-direction: column; gap: 10px;
-      background: #090f1c; padding: 12px; border-radius: 10px;
-      border: 1px solid #1e3a8a; text-align: left; font-size: 13px;
-    }
-    .set-row { display: flex; justify-content: space-between; align-items: center; color: #cbd5e1; }
-    .set-row input { width: 18px; height: 18px; accent-color: #38bdf8; cursor: pointer; }
-    
+    @media (max-height: 500px) { #hint { display: none; } }
   </style>
 </head>
 <body>
-
   <!-- SKRIN PILIHAN 3 KELAS KARAKTER (POSTER + ANIMASI KUASA) -->
   <div id="char-select">
     <canvas id="cs-fx"></canvas>
@@ -288,20 +233,17 @@
     <div id="exp-bar-bg"><div id="exp-bar-fill"></div></div>
   </div>
 
-  <button id="btn-mute" title="Buka/Tutup Bunyi">🔊</button>
-  <button id="btn-fs" title="Skrin Penuh & Melintang">⛶</button>
-  <button id="btn-pause" title="Pause Game">⏸️</button>
+  <button id="btn-mute" class="top-btn" title="Buka/Tutup Bunyi">🔊</button>
+  <button id="btn-fs" class="top-btn" title="Skrin Penuh & Melintang">⛶</button>
+  <button id="btn-pause" class="top-btn" title="Pause Game">⏸️</button>
 
   <!-- MENU PAUSE -->
   <div id="pause-menu">
     <div class="pause-box">
       <h2>⏸️ OPERASI DIHENTIKAN</h2>
-
       <button class="pause-btn resume" onclick="togglePause(false)">▶️ Sambung Main</button>
       <button class="pause-btn" onclick="pauseRestart()">🔄 Restart Game</button>
       <button class="pause-btn" onclick="toggleSettingsPanel()">⚙️ Setting</button>
-
-      <!-- Sub-menu Setting -->
       <div id="settings-panel">
         <label class="set-row">
           <span>🎵 Muzik Latar (BGM)</span>
@@ -316,11 +258,11 @@
           <input type="checkbox" id="chk-rain" checked onchange="applySettings()">
         </label>
       </div>
-
       <button class="pause-btn danger" onclick="exitToLounge()">🚪 Tamat &amp; Kembali ke Lounge</button>
     </div>
   </div>
 
+  <!-- AMARAN PUSING TELEFON -->
   <div id="rotate-warning">
     <div class="phone-icon">📱</div>
     <h2 style="color:#38bdf8;">Sila Pusingkan Telefon Anda</h2>
@@ -333,19 +275,13 @@
   </div>
 
   <div id="controls-right">
-    <div id="btn-ult" class="btn-action">
-      🚁HELI
-      <div id="ult-cd" class="cd-overlay">LV.2</div>
-    </div>
+    <div id="btn-ult" class="btn-action">🚁HELI<div id="ult-cd" class="cd-overlay">LV.2</div></div>
     <div id="btn-recall" class="btn-action">🏠PMU</div>
-    <div id="btn-skill" class="btn-action">
-      ⚡EMP
-      <div id="skill-cd" class="cd-overlay">5</div>
-    </div>
+    <div id="btn-skill" class="btn-action">⚡EMP<div id="skill-cd" class="cd-overlay">5</div></div>
     <div id="btn-atk" class="btn-action">TASER</div>
   </div>
 
-  <div id="hint">WASD/Joystick • Space: TASER • E: EMP • R: 🚁HELI • B: 🏠RECALL</div>
+  <div id="hint">WASD/Joystick • Space: TASER • E: EMP • R: 🚁HELI • B: 🏠RECALL • ESC: PAUSE</div>
 
   <div id="overlay">
     <h1 id="result-title">PMU SELAMAT!</h1>
@@ -358,27 +294,16 @@
 
   <script>
     const HERO_CLASSES = {
-      fighter: {
-        name: 'RONDA', hp: 850, speed: 255,
-        atkRange: 175, atkDmg: 58, atkCd: 0.52,
-        skillDmg: 145, skillRadius: 170, skillCd: 4.8, accent: '#4ade80'
-      },
-      marksman: {
-        name: 'SNIPER', hp: 520, speed: 230,
-        atkRange: 315, atkDmg: 64, atkCd: 0.40,
-        skillDmg: 115, skillRadius: 150, skillCd: 5.5, accent: '#38bdf8'
-      },
-      mage: {
-        name: 'EMP TECH', hp: 580, speed: 225,
-        atkRange: 235, atkDmg: 42, atkCd: 0.60,
-        skillDmg: 210, skillRadius: 225, skillCd: 3.2, accent: '#facc15'
-      }
+      fighter:  { name: 'RONDA',    hp: 850, speed: 255, atkRange: 175, atkDmg: 58, atkCd: 0.52, skillDmg: 145, skillRadius: 170, skillCd: 4.8, accent: '#4ade80' },
+      marksman: { name: 'SNIPER',   hp: 520, speed: 230, atkRange: 315, atkDmg: 64, atkCd: 0.40, skillDmg: 115, skillRadius: 150, skillCd: 5.5, accent: '#38bdf8' },
+      mage:     { name: 'EMP TECH', hp: 580, speed: 225, atkRange: 235, atkDmg: 42, atkCd: 0.60, skillDmg: 210, skillRadius: 225, skillCd: 3.2, accent: '#facc15' }
     };
 
-    let selectedClassKey = 'fighter', gameStarted = false;
+    let selectedClassKey = 'fighter';
+    let gameStarted = false, isPaused = false, pauseStartTime = 0, showRain = true;
 
     // ==========================================
-    // ENJIN BUNYI SINTETIK (WEB AUDIO API)
+    // ENJIN AUDIO (SFX + BGM 132 BPM)
     // ==========================================
     const SoundFX = {
       ctx: null, muted: false, lastSiren: 0,
@@ -391,65 +316,43 @@
       },
       playTaser() {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(920, now);
-        osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
-        gain.gain.setValueAtTime(0.13, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.12);
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sawtooth'; osc.frequency.setValueAtTime(920, now); osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
+        g.gain.setValueAtTime(0.13, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.12);
       },
       playBlock() {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(680, now);
-        osc.frequency.exponentialRampToValueAtTime(1250, now + 0.09);
-        gain.gain.setValueAtTime(0.14, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.1);
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(680, now); osc.frequency.exponentialRampToValueAtTime(1250, now + 0.09);
+        g.gain.setValueAtTime(0.14, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.1);
       },
       playEMP() {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(180, now);
-        osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
-        gain.gain.setValueAtTime(0.3, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.46);
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
+        g.gain.setValueAtTime(0.3, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.46);
       },
       playLevelUp() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.type = 'triangle';
-          osc.frequency.setValueAtTime(freq, now + i * 0.08);
-          gain.gain.setValueAtTime(0.16, now + i * 0.08);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.23);
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'triangle'; osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          g.gain.setValueAtTime(0.16, now + i * 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+          osc.connect(g); g.connect(this.ctx.destination); osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.23);
         });
       },
       playHeli() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
         for (let i = 0; i < 6; i++) {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(75, now + i * 0.12);
-          osc.frequency.linearRampToValueAtTime(45, now + i * 0.12 + 0.09);
-          gain.gain.setValueAtTime(0.15, now + i * 0.12);
-          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.1);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.11);
+          const osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+          osc.type = 'sawtooth'; osc.frequency.setValueAtTime(75, now + i * 0.12); osc.frequency.linearRampToValueAtTime(45, now + i * 0.12 + 0.09);
+          g.gain.setValueAtTime(0.15, now + i * 0.12); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.1);
+          osc.connect(g); g.connect(this.ctx.destination); osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.11);
         }
       },
       playSiren() {
@@ -457,100 +360,81 @@
         const nowMs = Date.now();
         if (nowMs - this.lastSiren < 4000) return;
         this.lastSiren = nowMs;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
         osc.type = 'triangle';
-        osc.frequency.setValueAtTime(620, now);
-        osc.frequency.linearRampToValueAtTime(920, now + 0.25);
-        osc.frequency.linearRampToValueAtTime(620, now + 0.5);
-        osc.frequency.linearRampToValueAtTime(920, now + 0.75);
-        gain.gain.setValueAtTime(0.11, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.85);
+        osc.frequency.setValueAtTime(620, now); osc.frequency.linearRampToValueAtTime(920, now + 0.25);
+        osc.frequency.linearRampToValueAtTime(620, now + 0.5); osc.frequency.linearRampToValueAtTime(920, now + 0.75);
+        g.gain.setValueAtTime(0.11, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.85);
       },
       playDestroy() {
         if (this.muted || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-        osc.type = 'square';
-        osc.frequency.setValueAtTime(140, now);
-        osc.frequency.exponentialRampToValueAtTime(40, now + 0.28);
-        gain.gain.setValueAtTime(0.16, now);
-        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
-        osc.connect(gain); gain.connect(this.ctx.destination);
-        osc.start(now); osc.stop(now + 0.29);
+        const now = this.ctx.currentTime, osc = this.ctx.createOscillator(), g = this.ctx.createGain();
+        osc.type = 'square'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(40, now + 0.28);
+        g.gain.setValueAtTime(0.16, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
+        osc.connect(g); g.connect(this.ctx.destination); osc.start(now); osc.stop(now + 0.29);
       }
     };
 
-    let isPaused = false;
-    let pauseStartTime = 0;
-    let showRain = true;
+    const BGM = {
+      playing: false, timer: null, step: 0,
+      bassNotes: [110, 110, 130.8, 110, 146.8, 146.8, 130.8, 98],
+      leadNotes: [440, 0, 523.25, 659.25, 587.33, 0, 523.25, 392, 440, 523.25, 659.25, 0, 783.99, 659.25, 523.25, 0],
+      start() {
+        if (this.playing) return;
+        SoundFX.init();
+        if (!SoundFX.ctx) return;
+        this.playing = true;
+        this.timer = setInterval(() => this.tick(), (60 / 132 / 2) * 1000);
+      },
+      stop() {
+        if (this.timer) clearInterval(this.timer);
+        this.playing = false;
+      },
+      tick() {
+        if (SoundFX.muted || !SoundFX.ctx || SoundFX.ctx.state !== 'running') return;
+        const ctx = SoundFX.ctx, now = ctx.currentTime, s = this.step++;
+        if (s % 2 === 0) {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'sine'; osc.frequency.setValueAtTime(145, now); osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
+          g.gain.setValueAtTime(0.22, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+          osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.12);
+        } else {
+          const osc = ctx.createOscillator(), g = ctx.createGain();
+          osc.type = 'square'; osc.frequency.setValueAtTime(6500 + Math.random() * 1500, now);
+          g.gain.setValueAtTime(0.025, now); g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+          osc.connect(g); g.connect(ctx.destination); osc.start(now); osc.stop(now + 0.04);
+        }
+        const bOsc = ctx.createOscillator(), bG = ctx.createGain(), flt = ctx.createBiquadFilter();
+        bOsc.type = 'sawtooth'; bOsc.frequency.setValueAtTime(this.bassNotes[s % this.bassNotes.length], now);
+        flt.type = 'lowpass'; flt.frequency.setValueAtTime(520, now);
+        bG.gain.setValueAtTime(0.09, now); bG.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+        bOsc.connect(flt); flt.connect(bG); bG.connect(ctx.destination); bOsc.start(now); bOsc.stop(now + 0.19);
 
-    function togglePause(forceState) {
-      if (!gameStarted || gameOver) return;
-      isPaused = (typeof forceState === 'boolean') ? forceState : !isPaused;
-      document.getElementById('pause-menu').style.display = isPaused ? 'flex' : 'none';
-      if (isPaused) {
-        pauseStartTime = Date.now();
-      } else {
-        // Laraskan masa supaya timer game tidak melompat selepas unpause
-        startTime += (Date.now() - pauseStartTime);
-        document.getElementById('settings-panel').style.display = 'none';
+        const lFreq = this.leadNotes[s % this.leadNotes.length];
+        if (lFreq > 0) {
+          const lOsc = ctx.createOscillator(), lG = ctx.createGain();
+          lOsc.type = 'triangle'; lOsc.frequency.setValueAtTime(lFreq, now);
+          lG.gain.setValueAtTime(0.06, now); lG.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+          lOsc.connect(lG); lG.connect(ctx.destination); lOsc.start(now); lOsc.stop(now + 0.17);
+        }
       }
-    }
+    };
 
-    function pauseRestart() {
-      isPaused = false;
-      document.getElementById('pause-menu').style.display = 'none';
-      document.getElementById('settings-panel').style.display = 'none';
-      initGame();
-    }
+    window.addEventListener('pointerdown', () => BGM.start(), { once: true });
+    window.addEventListener('keydown', () => BGM.start(), { once: true });
 
-    function toggleSettingsPanel() {
-      const panel = document.getElementById('settings-panel');
-      panel.style.display = panel.style.display === 'flex' ? 'none' : 'flex';
-    }
-
-    function applySettings() {
-      const bgmOn = document.getElementById('chk-bgm').checked;
-      const sfxOn = document.getElementById('chk-sfx').checked;
-      showRain = document.getElementById('chk-rain').checked;
-
-      SoundFX.muted = !sfxOn;
-      btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
-      if (typeof BGM !== 'undefined') {
-        if (!bgmOn && BGM.playing) { clearInterval(BGM.timer); BGM.playing = false; }
-        else if (bgmOn && !BGM.playing) { BGM.start(); }
-      }
-    }
-
-    function exitToLounge() {
-      isPaused = false;
-      gameStarted = false;
-      document.getElementById('pause-menu').style.display = 'none';
-      document.getElementById('settings-panel').style.display = 'none';
-      document.getElementById('char-select').style.display = 'flex';
-    }
-
-    document.getElementById('btn-pause').addEventListener('click', e => {
-      e.stopPropagation();
-      togglePause();
-    });
-
-    // Boleh juga tekan kekunci ESC di PC untuk Pause
-    window.addEventListener('keydown', e => {
-      if (e.code === 'Escape') togglePause();
-    });
-
+    // ==========================================
+    // FULLSCREEN, PAUSE & SETTING
+    // ==========================================
     const btnMute = document.getElementById('btn-mute');
     btnMute.addEventListener('click', e => {
       e.stopPropagation(); SoundFX.init();
       SoundFX.muted = !SoundFX.muted;
       btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
+      document.getElementById('chk-sfx').checked = !SoundFX.muted;
     });
 
-    // Fungsi Fullscreen + Kunci Landscape
     async function enterFullscreenAndLandscape() {
       try {
         const docEl = document.documentElement;
@@ -558,41 +442,67 @@
           if (docEl.requestFullscreen) await docEl.requestFullscreen();
           else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
         }
-        if (screen.orientation && screen.orientation.lock) {
-          await screen.orientation.lock('landscape');
-        }
-      } catch (err) {
-        // Sesetengah pelayar (seperti iOS Safari) tidak sokong lock automatik, abaikan ralat
-        console.log('Auto-rotate tidak disokong pada pelayar ini:', err);
-      }
+        if (screen.orientation && screen.orientation.lock) await screen.orientation.lock('landscape');
+      } catch (err) {}
       setTimeout(resize, 200);
     }
 
     document.getElementById('btn-fs').addEventListener('click', e => {
       e.stopPropagation();
-      if (!document.fullscreenElement) {
-        enterFullscreenAndLandscape();
-      } else {
-        document.exitFullscreen().catch(() => {});
-      }
+      if (!document.fullscreenElement) enterFullscreenAndLandscape();
+      else document.exitFullscreen().catch(() => {});
     });
+
+    function togglePause(forceState) {
+      if (!gameStarted || gameOver) return;
+      isPaused = (typeof forceState === 'boolean') ? forceState : !isPaused;
+      document.getElementById('pause-menu').style.display = isPaused ? 'flex' : 'none';
+      if (isPaused) { pauseStartTime = Date.now(); }
+      else {
+        startTime += (Date.now() - pauseStartTime);
+        document.getElementById('settings-panel').style.display = 'none';
+      }
+    }
+    function pauseRestart() {
+      isPaused = false;
+      document.getElementById('pause-menu').style.display = 'none';
+      document.getElementById('settings-panel').style.display = 'none';
+      initGame();
+    }
+    function toggleSettingsPanel() {
+      const p = document.getElementById('settings-panel');
+      p.style.display = p.style.display === 'flex' ? 'none' : 'flex';
+    }
+    function applySettings() {
+      const bgmOn = document.getElementById('chk-bgm').checked;
+      const sfxOn = document.getElementById('chk-sfx').checked;
+      showRain = document.getElementById('chk-rain').checked;
+      SoundFX.muted = !sfxOn;
+      btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
+      if (bgmOn) BGM.start(); else BGM.stop();
+    }
+    function exitToLounge() {
+      isPaused = false; gameStarted = false;
+      document.getElementById('pause-menu').style.display = 'none';
+      document.getElementById('settings-panel').style.display = 'none';
+      document.getElementById('char-select').style.display = 'flex';
+    }
+    document.getElementById('btn-pause').addEventListener('click', e => { e.stopPropagation(); togglePause(); });
 
     let bannerTimeout = null;
     function showBanner(text) {
       const el = document.getElementById('banner');
-      el.textContent = text;
-      el.style.opacity = '1';
+      el.textContent = text; el.style.opacity = '1';
       clearTimeout(bannerTimeout);
       bannerTimeout = setTimeout(() => { el.style.opacity = '0'; }, 2600);
     }
 
     // ==========================================
-    // ENJIN GAME TNB GUARD ARENA + ORB TENAGA
+    // ENJIN GAME TNB GUARD ARENA
     // ==========================================
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
     const WORLD_W = 2400, WORLD_H = 720, LANE_Y = WORLD_H / 2;
-
     let W = window.innerWidth, H = window.innerHeight;
     function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
     window.addEventListener('resize', resize);
@@ -613,16 +523,19 @@
 
     function selectClass(classKey) {
       SoundFX.init();
-      enterFullscreenAndLandscape(); // <-- Tambah baris ini
+      BGM.start();
+      enterFullscreenAndLandscape();
       selectedClassKey = classKey;
       document.getElementById('char-select').style.display = 'none';
       gameStarted = true;
       initGame();
     }
+
     const keys = {};
     window.addEventListener('keydown', e => {
       keys[e.code] = true;
-      if (!gameStarted) return;
+      if (e.code === 'Escape') { togglePause(); return; }
+      if (!gameStarted || isPaused) return;
       if (e.code === 'Space') doBasicAttack(player);
       if (e.code === 'KeyE') doSkill(player);
       if (e.code === 'KeyR') doUltimate(player);
@@ -630,15 +543,12 @@
     });
     window.addEventListener('keyup', e => keys[e.code] = false);
 
-    // Virtual Joystick
     const joy = { active: false, id: null, bx: 100, by: H - 100, x: 100, y: H - 100, dx: 0, dy: 0, maxR: 50 };
     canvas.addEventListener('pointerdown', e => {
-      if (!gameStarted) return;
+      if (!gameStarted || isPaused) return;
       if (e.clientX < W * 0.55 && !joy.active) {
         joy.active = true; joy.id = e.pointerId;
-        joy.bx = e.clientX; joy.by = e.clientY;
-        joy.x = e.clientX; joy.y = e.clientY;
-        joy.dx = 0; joy.dy = 0;
+        joy.bx = e.clientX; joy.by = e.clientY; joy.x = e.clientX; joy.y = e.clientY; joy.dx = 0; joy.dy = 0;
       }
     });
     window.addEventListener('pointermove', e => {
@@ -650,16 +560,14 @@
         joy.dy = dist > 5 ? (Math.sin(ang) * (clamped / joy.maxR)) : 0;
       }
     });
-    function endJoy(e) {
-      if (joy.active && e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; }
-    }
+    function endJoy(e) { if (joy.active && e.pointerId === joy.id) { joy.active = false; joy.id = null; joy.dx = 0; joy.dy = 0; } }
     window.addEventListener('pointerup', endJoy);
     window.addEventListener('pointercancel', endJoy);
 
-    document.getElementById('btn-atk').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doBasicAttack(player); });
-    document.getElementById('btn-skill').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doSkill(player); });
-    document.getElementById('btn-ult').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doUltimate(player); });
-    document.getElementById('btn-recall').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) startRecall(player); });
+    document.getElementById('btn-atk').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted && !isPaused) doBasicAttack(player); });
+    document.getElementById('btn-skill').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted && !isPaused) doSkill(player); });
+    document.getElementById('btn-ult').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted && !isPaused) doUltimate(player); });
+    document.getElementById('btn-recall').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted && !isPaused) startRecall(player); });
     document.getElementById('btn-restart').addEventListener('click', initGame);
     document.getElementById('btn-change-class').addEventListener('click', () => {
       document.getElementById('overlay').style.display = 'none';
@@ -676,54 +584,35 @@
         hp: cfg.hp, maxHp: cfg.hp, speed: cfg.speed,
         atkRange: cfg.atkRange, atkDmg: cfg.atkDmg, atkCd: cfg.atkCd, atkTimer: 0,
         skillDmg: cfg.skillDmg, skillRadius: cfg.skillRadius, skillCd: cfg.skillCd, skillTimer: 0,
-        ultCd: 15.0, ultTimer: 0,
-        recalling: false, recallTimer: 0,
-        orbRadius: 56, orbs: [],
-        alive: true, respawnTimer: 0
+        ultCd: 15.0, ultTimer: 0, recalling: false, recallTimer: 0,
+        orbRadius: 56, orbs: [], alive: true, respawnTimer: 0
       };
       syncHeroOrbs(hero);
       return hero;
     }
 
-    // Segerakkan bilangan Orb mengikut Level (Pemain: 2 hingga 4 Orb, AI: 1 hingga 2 Orb)
     function syncHeroOrbs(hero) {
-      const targetCount = hero.team === 'blue'
-        ? Math.min(4, 1 + hero.level)
-        : Math.min(2, hero.level);
-      while (hero.orbs.length < targetCount) {
-        hero.orbs.push({ active: true, recharge: 0, hitTimer: 0, x: hero.x, y: hero.y });
-      }
+      const targetCount = hero.team === 'blue' ? Math.min(4, 1 + hero.level) : Math.min(2, hero.level);
+      while (hero.orbs.length < targetCount) hero.orbs.push({ active: true, recharge: 0, hitTimer: 0, x: hero.x, y: hero.y });
     }
 
     function updateHeroOrbs(hero, dt) {
       if (!hero.alive) return;
-      const count = hero.orbs.length;
-      const baseAngle = animTime * 3.4 * (hero.team === 'blue' ? 1 : -1);
-
+      const count = hero.orbs.length, baseAngle = animTime * 3.4 * (hero.team === 'blue' ? 1 : -1);
       for (let i = 0; i < count; i++) {
-        const orb = hero.orbs[i];
-        const ang = baseAngle + (i * Math.PI * 2) / count;
+        const orb = hero.orbs[i], ang = baseAngle + (i * Math.PI * 2) / count;
         orb.x = hero.x + Math.cos(ang) * hero.orbRadius;
         orb.y = hero.y + Math.sin(ang) * hero.orbRadius;
-
         if (!orb.active) {
           orb.recharge -= dt;
-          if (orb.recharge <= 0) {
-            orb.active = true;
-            spawnSparks(orb.x, orb.y, hero.team === 'blue' ? '#38bdf8' : '#f87171', 5);
-          }
+          if (orb.recharge <= 0) { orb.active = true; spawnSparks(orb.x, orb.y, hero.team === 'blue' ? '#38bdf8' : '#f87171', 5); }
           continue;
         }
-
         if (orb.hitTimer > 0) orb.hitTimer -= dt;
-
-        // 1. Fungsi Perisai: Sekat peluru musuh
         for (const p of projectiles) {
           if (p.dead || p.team === hero.team) continue;
           if (Math.hypot(p.x - orb.x, p.y - orb.y) < 16 + p.r) {
-            p.dead = true;
-            orb.active = false;
-            orb.recharge = 3.5;
+            p.dead = true; orb.active = false; orb.recharge = 3.5;
             spawnSparks(orb.x, orb.y, '#38bdf8', 10);
             spawnFloatText(orb.x, orb.y - 12, '🛡️ BLOCK', '#38bdf8');
             if (hero === player) SoundFX.playBlock();
@@ -731,14 +620,11 @@
           }
         }
         if (!orb.active) continue;
-
-        // 2. Fungsi Senjata: Renjat musuh yang terkena Orb
         if (orb.hitTimer <= 0) {
           for (const e of getEnemies(hero.team)) {
             if (Math.hypot(e.x - orb.x, e.y - orb.y) < 11 + e.r) {
               orb.hitTimer = 0.45;
-              const orbDmg = 24 + hero.level * 6;
-              applyDamage(e, orbDmg, hero.team, false);
+              applyDamage(e, 24 + hero.level * 6, hero.team, false);
               if (hero === player) SoundFX.playTaser();
               break;
             }
@@ -758,13 +644,9 @@
       hero.exp += amount;
       if (hero === player) spawnFloatText(hero.x, hero.y - 36, `+${amount} EXP`, '#38bdf8');
       while (hero.exp >= hero.expToNext && hero.level < hero.maxLevel) {
-        hero.exp -= hero.expToNext;
-        hero.level++;
-        hero.expToNext = Math.floor(hero.expToNext * 1.45);
-        hero.maxHp += 100;
-        hero.hp = Math.min(hero.maxHp, hero.hp + 160);
-        hero.atkDmg += 10;
-        hero.skillDmg += 25;
+        hero.exp -= hero.expToNext; hero.level++; hero.expToNext = Math.floor(hero.expToNext * 1.45);
+        hero.maxHp += 100; hero.hp = Math.min(hero.maxHp, hero.hp + 160);
+        hero.atkDmg += 10; hero.skillDmg += 25;
         syncHeroOrbs(hero);
         if (hero === player) {
           SoundFX.playLevelUp();
@@ -785,7 +667,7 @@
     }
 
     function initGame() {
-      gameOver = false; startTime = Date.now(); shakeMag = 0;
+      gameOver = false; isPaused = false; startTime = Date.now(); shakeMag = 0;
       scoreBlue = 0; scoreRed = 0;
       projectiles = []; effects = []; particles = []; smokes = []; floatTexts = []; lightnings = [];
       minions = []; helicopters = []; powerups = [];
@@ -803,8 +685,7 @@
       const aiKeys = ['fighter', 'marksman', 'mage'];
       player = createHero('blue', 330, LANE_Y, selectedClassKey);
       ai = createHero('red', 2070, LANE_Y, aiKeys[Math.floor(Math.random() * aiKeys.length)]);
-      lastMinionSpawn = -10;
-      lastPowerupSpawn = 10;
+      lastMinionSpawn = -10; lastPowerupSpawn = 10;
       updateExpHUD();
       showBanner('⚡ SYIF MALAM BERMULA — ORB TENAGA AKTIF!');
     }
@@ -823,15 +704,12 @@
         particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, life: 0.35 + Math.random()*0.25, maxLife: 0.6, color, r: 2 + Math.random()*2.5 });
       }
     }
-    function spawnSmoke(x, y) {
-      smokes.push({ x: x + (Math.random()-0.5)*26, y: y + (Math.random()-0.5)*26, vy: -28 - Math.random()*18, r: 6 + Math.random()*8, life: 0.9 });
-    }
+    function spawnSmoke(x, y) { smokes.push({ x: x + (Math.random()-0.5)*26, y: y + (Math.random()-0.5)*26, vy: -28 - Math.random()*18, r: 6 + Math.random()*8, life: 0.9 }); }
     function spawnFloatText(x, y, text, color) { floatTexts.push({ x, y, text, color, life: 0.85 }); }
     function spawnLightning(x1, y1, x2, y2, color) { lightnings.push({ x1, y1, x2, y2, color, life: 0.16 }); }
 
     function getEnemies(team) {
-      const list = [];
-      const enemyHero = team === 'blue' ? ai : player;
+      const list = [], enemyHero = team === 'blue' ? ai : player;
       if (enemyHero.alive) list.push(enemyHero);
       for (const m of minions) if (m.team !== team && m.hp > 0) list.push(m);
       for (const s of structures) if (s.team !== team && s.hp > 0) list.push(s);
@@ -874,8 +752,7 @@
 
     function doSkill(hero) {
       if (!hero.alive || hero.skillTimer > 0 || gameOver) return;
-      hero.recalling = false;
-      hero.skillTimer = hero.skillCd;
+      hero.recalling = false; hero.skillTimer = hero.skillCd;
       const aoeR = hero.skillRadius;
       if (hero === player) { SoundFX.playEMP(); triggerShake(7); }
       effects.push({ x: hero.x, y: hero.y, r: 16, maxR: aoeR, alpha: 1, color: hero.team === 'blue' ? '#facc15' : '#fb923c' });
@@ -887,14 +764,10 @@
 
     function doUltimate(hero) {
       if (!hero.alive || hero.level < 2 || hero.ultTimer > 0 || gameOver) return;
-      hero.recalling = false;
-      hero.ultTimer = hero.ultCd;
+      hero.recalling = false; hero.ultTimer = hero.ultCd;
       if (hero === player) { SoundFX.playHeli(); triggerShake(5); showBanner('🚁 BANTUAN HELIKOPTER TNB TIBA!'); }
       const dir = hero.team === 'blue' ? 1 : -1;
-      helicopters.push({
-        team: hero.team, x: hero.x - dir * 180, y: hero.y - 10,
-        dir, speed: 145, life: 4.2, fireTimer: 0, dmg: 45 + hero.level * 12
-      });
+      helicopters.push({ team: hero.team, x: hero.x - dir * 180, y: hero.y - 10, dir, speed: 145, life: 4.2, fireTimer: 0, dmg: 45 + hero.level * 12 });
     }
 
     function applyDamage(target, dmg, attackerTeam, isSkill = false) {
@@ -903,48 +776,28 @@
       if (target.type === 'hero') target.recalling = false;
       spawnSparks(target.x, target.y, isSkill ? '#facc15' : '#38bdf8', isSkill ? 10 : 5);
       spawnFloatText(target.x, target.y - target.r - 8, isSkill ? `⚡-${dmg}` : `-${dmg}`, isSkill ? '#facc15' : '#ffffff');
-
       if ((target.type === 'base' || target.type === 'turret') && target.team === 'blue') SoundFX.playSiren();
 
       if (target.hp <= 0) {
-        target.hp = 0;
-        spawnSparks(target.x, target.y, '#fb923c', 22);
+        target.hp = 0; spawnSparks(target.x, target.y, '#fb923c', 22);
         const killerHero = attackerTeam === 'blue' ? player : ai;
-
-        if (target.type === 'minion') {
-          gainExp(killerHero, 35);
-        } else if (target.type === 'turret') {
-          SoundFX.playDestroy(); triggerShake(11);
-          gainExp(killerHero, 150);
-          showBanner(`🔥 ${target.label} TELAH DIMUSNAHKAN!`);
-        } else if (target.type === 'hero') {
-          SoundFX.playDestroy(); triggerShake(8);
-          gainExp(killerHero, 100);
+        if (target.type === 'minion') gainExp(killerHero, 35);
+        else if (target.type === 'turret') { SoundFX.playDestroy(); triggerShake(11); gainExp(killerHero, 150); showBanner(`🔥 ${target.label} TELAH DIMUSNAHKAN!`); }
+        else if (target.type === 'hero') {
+          SoundFX.playDestroy(); triggerShake(8); gainExp(killerHero, 100);
           target.alive = false; target.respawnTimer = 5.0;
-          if (attackerTeam === 'blue') {
-            scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue;
-            showBanner('⚡ SUSPEK BERJAYA DILUMPUHKAN!');
-          } else {
-            scoreRed++; document.getElementById('score-red').textContent = scoreRed;
-            showBanner('⚠️ PENGAWAL TUMBANG — BERSEDIA!');
-          }
-        } else if (target.type === 'base') {
-          SoundFX.playDestroy(); triggerShake(16);
-          endGame(target.team === 'red');
-        }
+          if (attackerTeam === 'blue') { scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue; showBanner('⚡ SUSPEK BERJAYA DILUMPUHKAN!'); }
+          else { scoreRed++; document.getElementById('score-red').textContent = scoreRed; showBanner('⚠️ PENGAWAL TUMBANG — BERSEDIA!'); }
+        } else if (target.type === 'base') { SoundFX.playDestroy(); triggerShake(16); endGame(target.team === 'red'); }
       }
     }
 
     function endGame(playerWon) {
       gameOver = true;
-      const ov = document.getElementById('overlay');
-      const title = document.getElementById('result-title');
-      const sub = document.getElementById('result-sub');
+      const ov = document.getElementById('overlay'), title = document.getElementById('result-title'), sub = document.getElementById('result-sub');
       title.textContent = playerWon ? 'PMU SELAMAT!' : 'PMU DICEROBOH!';
       title.style.color = playerWon ? '#38bdf8' : '#f87171';
-      sub.textContent = playerWon
-        ? 'Tahniah! Markas penceroboh berjaya dilumpuhkan sepenuhnya.'
-        : 'Pencawang Utama telah rosak. Sedia untuk rondaan semula!';
+      sub.textContent = playerWon ? 'Tahniah! Markas penceroboh berjaya dilumpuhkan sepenuhnya.' : 'Pencawang Utama telah rosak. Sedia untuk rondaan semula!';
       ov.style.display = 'flex';
     }
 
@@ -952,29 +805,22 @@
       if (hero.atkTimer > 0) hero.atkTimer -= dt;
       if (hero.skillTimer > 0) hero.skillTimer -= dt;
       if (hero.ultTimer > 0) hero.ultTimer -= dt;
-
       if (hero.recalling && hero.alive) {
         hero.recallTimer -= dt;
         if (hero.recallTimer <= 0) {
-          hero.recalling = false;
-          hero.x = hero.team === 'blue' ? 250 : 2150; hero.y = LANE_Y;
-          spawnSparks(hero.x, hero.y, '#34d399', 16);
-          spawnFloatText(hero.x, hero.y - 36, '✅ TIBA DI PMU', '#34d399');
+          hero.recalling = false; hero.x = hero.team === 'blue' ? 250 : 2150; hero.y = LANE_Y;
+          spawnSparks(hero.x, hero.y, '#34d399', 16); spawnFloatText(hero.x, hero.y - 36, '✅ TIBA DI PMU', '#34d399');
         }
       }
-
       if (!hero.alive) {
         hero.respawnTimer -= dt;
         if (hero.respawnTimer <= 0) {
-          hero.alive = true; hero.hp = hero.maxHp;
-          hero.x = hero.team === 'blue' ? 280 : 2120; hero.y = LANE_Y;
+          hero.alive = true; hero.hp = hero.maxHp; hero.x = hero.team === 'blue' ? 280 : 2120; hero.y = LANE_Y;
           for (const o of hero.orbs) { o.active = true; o.recharge = 0; }
         }
       } else {
         const baseX = hero.team === 'blue' ? 180 : 2220;
-        if (Math.hypot(hero.x - baseX, hero.y - LANE_Y) < 165 && hero.hp < hero.maxHp) {
-          hero.hp = Math.min(hero.maxHp, hero.hp + 100 * dt);
-        }
+        if (Math.hypot(hero.x - baseX, hero.y - LANE_Y) < 165 && hero.hp < hero.maxHp) hero.hp = Math.min(hero.maxHp, hero.hp + 100 * dt);
       }
     }
 
@@ -982,8 +828,7 @@
       if (!ai.alive) return;
       if (ai.hp < ai.maxHp * 0.32) {
         const ang = Math.atan2(LANE_Y - ai.y, 2220 - ai.x);
-        ai.angle = ang; ai.x += Math.cos(ang) * ai.speed * dt; ai.y += Math.sin(ang) * ai.speed * dt;
-        return;
+        ai.angle = ang; ai.x += Math.cos(ang) * ai.speed * dt; ai.y += Math.sin(ang) * ai.speed * dt; return;
       }
       const target = findNearest(ai, ai.atkRange);
       if (target) {
@@ -999,39 +844,31 @@
     function update(dt) {
       animTime += dt;
       if (shakeMag > 0) shakeMag = Math.max(0, shakeMag - 26 * dt);
-
       for (const r of rainDrops) {
         r.x -= r.spd * 0.25 * dt; r.y += r.spd * dt;
         if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); }
       }
-
       if (!gameStarted || gameOver || isPaused) return;
 
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       document.getElementById('timer').textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
-
       if (elapsed - lastMinionSpawn >= 12) { lastMinionSpawn = elapsed; spawnMinions(); }
-
       if (elapsed - lastPowerupSpawn >= 25 && powerups.length === 0) {
-        lastPowerupSpawn = elapsed;
-        powerups.push({ x: WORLD_W / 2, y: LANE_Y, r: 16 });
+        lastPowerupSpawn = elapsed; powerups.push({ x: WORLD_W / 2, y: LANE_Y, r: 16 });
         showBanner('⚡ PEK KUASA TNB MUNCUL DI TENGAH LALUAN!');
       }
-
       for (const pw of powerups) {
         for (const h of [player, ai]) {
           if (h.alive && Math.hypot(h.x - pw.x, h.y - pw.y) < h.r + pw.r) {
             h.hp = Math.min(h.maxHp, h.hp + 180); pw.taken = true;
-            spawnSparks(pw.x, pw.y, '#4ade80', 14);
-            spawnFloatText(h.x, h.y - 40, '+180 NYAWA ⚡', '#4ade80');
+            spawnSparks(pw.x, pw.y, '#4ade80', 14); spawnFloatText(h.x, h.y - 40, '+180 NYAWA ⚡', '#4ade80');
             if (h === player) SoundFX.playLevelUp();
           }
         }
       }
       powerups = powerups.filter(pw => !pw.taken);
 
-      updateHeroTimers(player, dt);
-      updateHeroTimers(ai, dt);
+      updateHeroTimers(player, dt); updateHeroTimers(ai, dt);
 
       if (player.alive) {
         let mx = joy.dx, my = joy.dy;
@@ -1050,19 +887,13 @@
       }
 
       const cdEl = document.getElementById('skill-cd');
-      if (player.skillTimer > 0) { cdEl.style.display = 'flex'; cdEl.textContent = Math.ceil(player.skillTimer); }
-      else { cdEl.style.display = 'none'; }
-
+      if (player.skillTimer > 0) { cdEl.style.display = 'flex'; cdEl.textContent = Math.ceil(player.skillTimer); } else cdEl.style.display = 'none';
       const ultEl = document.getElementById('ult-cd');
       if (player.level < 2) { ultEl.style.display = 'flex'; ultEl.textContent = 'LV.2'; }
-      else if (player.ultTimer > 0) { ultEl.style.display = 'flex'; ultEl.textContent = Math.ceil(player.ultTimer); }
-      else { ultEl.style.display = 'none'; }
+      else if (player.ultTimer > 0) { ultEl.style.display = 'flex'; ultEl.textContent = Math.ceil(player.ultTimer); } else ultEl.style.display = 'none';
 
       updateAI(dt);
-
-      // Update Orb Tenaga untuk Pemain & AI
-      updateHeroOrbs(player, dt);
-      updateHeroOrbs(ai, dt);
+      updateHeroOrbs(player, dt); updateHeroOrbs(ai, dt);
 
       for (const h of helicopters) {
         h.x += h.dir * h.speed * dt; h.life -= dt; h.fireTimer -= dt;
@@ -1084,7 +915,7 @@
         const target = findNearest(m, m.atkRange);
         if (target) {
           if (m.atkTimer <= 0) { m.atkTimer = m.atkCd; fireProjectile(m, target, m.atkDmg, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 450, 3.5, false); }
-        } else { m.x += (m.team === 'blue' ? 1 : -1) * m.speed * dt; }
+        } else m.x += (m.team === 'blue' ? 1 : -1) * m.speed * dt;
       }
       minions = minions.filter(m => m.hp > 0);
 
@@ -1113,7 +944,7 @@
       smokes = smokes.filter(sm => sm.life > 0);
       for (const ft of floatTexts) { ft.y -= 36 * dt; ft.life -= dt; }
       floatTexts = floatTexts.filter(ft => ft.life > 0);
-      for (const lt of lightnings) { lt.life -= dt; }
+      for (const lt of lightnings) lt.life -= dt;
       lightnings = lightnings.filter(lt => lt.life > 0);
     }
 
@@ -1128,24 +959,19 @@
       ctx.strokeStyle = 'rgba(51, 65, 85, 0.2)'; ctx.lineWidth = 1;
       for (let x = 0; x < WORLD_W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke(); }
       for (let y = 0; y < WORLD_H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke(); }
-
       ctx.strokeStyle = '#64748b'; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(0, 92); ctx.lineTo(WORLD_W, 92); ctx.moveTo(0, WORLD_H - 92); ctx.lineTo(WORLD_W, WORLD_H - 92); ctx.stroke();
-
       ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)'; ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(0, 44); ctx.lineTo(WORLD_W, 44); ctx.moveTo(0, 56); ctx.lineTo(WORLD_W, 56); ctx.stroke();
 
       for (let x = 220; x < WORLD_W; x += 380) {
         const glow = ctx.createRadialGradient(x, 65, 8, x, 65, 130);
-        glow.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.14)'); glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
         ctx.fillStyle = glow; ctx.fillRect(x - 130, 0, 260, 200);
-
         ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 20, 26, 52, 54);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 26, 18, 52, 54);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(x - 26, 18, 52, 54);
         ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡132kV', x, 49);
-
         ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 26, WORLD_H - 72, 52, 54);
         ctx.strokeStyle = '#475569'; ctx.strokeRect(x - 26, WORLD_H - 72, 52, 54);
         ctx.fillStyle = '#94a3b8'; ctx.font = 'bold 10px sans-serif'; ctx.fillText('TNB PMU', x, WORLD_H - 41);
@@ -1154,7 +980,6 @@
       const roadGrad = ctx.createLinearGradient(0, LANE_Y - 125, 0, LANE_Y + 125);
       roadGrad.addColorStop(0, '#0d1526'); roadGrad.addColorStop(0.5, '#18243b'); roadGrad.addColorStop(1, '#0d1526');
       ctx.fillStyle = roadGrad; ctx.fillRect(0, LANE_Y - 125, WORLD_W, 250);
-
       for (let x = 0; x < WORLD_W; x += 40) {
         ctx.fillStyle = (x / 40) % 2 === 0 ? '#eab308' : '#0f172a';
         ctx.fillRect(x, LANE_Y - 125, 40, 8); ctx.fillRect(x, LANE_Y + 117, 40, 8);
@@ -1165,10 +990,8 @@
 
     function drawStructure(s) {
       const fg = ctx.createRadialGradient(s.x, s.y, 20, s.x, s.y, 175);
-      fg.addColorStop(0, s.team === 'blue' ? 'rgba(56,189,248,0.16)' : 'rgba(248,113,113,0.14)');
-      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      fg.addColorStop(0, s.team === 'blue' ? 'rgba(56,189,248,0.16)' : 'rgba(248,113,113,0.14)'); fg.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(s.x, s.y, 175, 0, Math.PI * 2); ctx.fill();
-
       ctx.beginPath(); ctx.arc(s.x, s.y, s.atkRange, 0, Math.PI * 2);
       ctx.strokeStyle = s.team === 'blue' ? 'rgba(56,189,248,0.12)' : 'rgba(248,113,113,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
 
@@ -1189,8 +1012,7 @@
       }
 
       const pulse = 0.5 + 0.5 * Math.sin(animTime * 6);
-      ctx.save();
-      ctx.shadowBlur = 14 * pulse; ctx.shadowColor = s.team === 'blue' ? '#38bdf8' : '#ef4444';
+      ctx.save(); ctx.shadowBlur = 14 * pulse; ctx.shadowColor = s.team === 'blue' ? '#38bdf8' : '#ef4444';
       ctx.beginPath(); ctx.arc(s.x, s.y, 11, 0, Math.PI * 2); ctx.fillStyle = '#0f172a'; ctx.fill();
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', s.x, s.y + 5);
       ctx.restore();
@@ -1201,66 +1023,41 @@
 
     function drawHero(h) {
       if (!h.alive) return;
-
-      // Gelang Orbit & Orb Tenaga
-      ctx.beginPath();
-      ctx.arc(h.x, h.y, h.orbRadius, 0, Math.PI * 2);
-      ctx.strokeStyle = h.team === 'blue' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(248, 113, 113, 0.14)';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-
+      ctx.beginPath(); ctx.arc(h.x, h.y, h.orbRadius, 0, Math.PI * 2);
+      ctx.strokeStyle = h.team === 'blue' ? 'rgba(56, 189, 248, 0.16)' : 'rgba(248, 113, 113, 0.14)'; ctx.lineWidth = 1.2; ctx.stroke();
       for (const orb of h.orbs) {
         if (!orb.active) continue;
-        ctx.save();
-        ctx.shadowBlur = 14;
-        ctx.shadowColor = h.team === 'blue' ? '#38bdf8' : '#f87171';
-        ctx.beginPath();
-        ctx.arc(orb.x, orb.y, 8, 0, Math.PI * 2);
-        ctx.fillStyle = h.team === 'blue' ? '#e0f2fe' : '#fee2e2';
-        ctx.fill();
-        ctx.strokeStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444';
-        ctx.lineWidth = 2.5;
-        ctx.stroke();
+        ctx.save(); ctx.shadowBlur = 14; ctx.shadowColor = h.team === 'blue' ? '#38bdf8' : '#f87171';
+        ctx.beginPath(); ctx.arc(orb.x, orb.y, 8, 0, Math.PI * 2);
+        ctx.fillStyle = h.team === 'blue' ? '#e0f2fe' : '#fee2e2'; ctx.fill();
+        ctx.strokeStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444'; ctx.lineWidth = 2.5; ctx.stroke();
         ctx.restore();
       }
-
       if (h.recalling) {
-        ctx.save();
-        ctx.beginPath(); ctx.arc(h.x, h.y, 32, 0, Math.PI * 2 * (1 - h.recallTimer / 3.0));
-        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4; ctx.stroke();
-        ctx.restore();
+        ctx.save(); ctx.beginPath(); ctx.arc(h.x, h.y, 32, 0, Math.PI * 2 * (1 - h.recallTimer / 3.0));
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4; ctx.stroke(); ctx.restore();
       }
-
       if (h === player) {
         ctx.beginPath(); ctx.arc(h.x, h.y, h.atkRange, 0, Math.PI * 2);
         ctx.strokeStyle = 'rgba(56,189,248,0.14)'; ctx.lineWidth = 1.5; ctx.stroke();
       }
 
-      ctx.save();
-      ctx.translate(h.x, h.y);
-      ctx.rotate(h.angle);
-
+      ctx.save(); ctx.translate(h.x, h.y); ctx.rotate(h.angle);
       const cone = ctx.createRadialGradient(12, 0, 4, 95, 0, 145);
-      cone.addColorStop(0, h.team === 'blue' ? 'rgba(186, 230, 253, 0.22)' : 'rgba(254, 202, 202, 0.16)');
-      cone.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = cone;
-      ctx.beginPath(); ctx.moveTo(8, 0); ctx.arc(8, 0, 150, -0.45, 0.45); ctx.closePath(); ctx.fill();
+      cone.addColorStop(0, h.team === 'blue' ? 'rgba(186, 230, 253, 0.22)' : 'rgba(254, 202, 202, 0.16)'); cone.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cone; ctx.beginPath(); ctx.moveTo(8, 0); ctx.arc(8, 0, 150, -0.45, 0.45); ctx.closePath(); ctx.fill();
 
       ctx.beginPath(); ctx.arc(4, 6, h.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
-
       ctx.beginPath(); ctx.ellipse(0, 0, h.r * 0.78, h.r * 1.05, 0, 0, Math.PI * 2);
       ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#991b1b'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = h.team === 'blue' ? h.accent : '#fca5a5'; ctx.stroke();
 
       if (h.classKey === 'fighter') {
-        ctx.beginPath(); ctx.arc(8, 0, 18, -0.7, 0.7);
-        ctx.strokeStyle = h.team === 'blue' ? '#4ade80' : '#fca5a5'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.beginPath(); ctx.arc(8, 0, 18, -0.7, 0.7); ctx.strokeStyle = h.team === 'blue' ? '#4ade80' : '#fca5a5'; ctx.lineWidth = 4; ctx.stroke();
       } else if (h.classKey === 'marksman') {
-        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(6, 7, 28, 5);
-        ctx.fillStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444'; ctx.fillRect(30, 7, 6, 5);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(6, 7, 28, 5); ctx.fillStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444'; ctx.fillRect(30, 7, 6, 5);
       } else if (h.classKey === 'mage') {
-        ctx.fillStyle = '#facc15'; ctx.fillRect(-16, -9, 7, 18);
-        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(6, 8, 16, 6);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(-16, -9, 7, 18); ctx.fillStyle = '#cbd5e1'; ctx.fillRect(6, 8, 16, 6);
       }
 
       ctx.beginPath(); ctx.arc(0, 0, h.r * 0.52, 0, Math.PI * 2);
@@ -1272,11 +1069,9 @@
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(h === player ? h.className : `SUSPEK (${h.className})`, h.x, h.y + h.r + 13);
       drawBar(h.x, h.y - h.r - 14, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
-
       ctx.fillStyle = '#0f172a'; ctx.fillRect(h.x - 45, h.y - h.r - 18, 16, 13);
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1; ctx.strokeRect(h.x - 45, h.y - h.r - 18, 16, 13);
-      ctx.fillStyle = '#facc15'; ctx.font = 'bold 9px sans-serif';
-      ctx.fillText(`L${h.level}`, h.x - 37, h.y - h.r - 8);
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 9px sans-serif'; ctx.fillText(`L${h.level}`, h.x - 37, h.y - h.r - 8);
     }
 
     function drawHelicopter(h) {
@@ -1284,25 +1079,18 @@
       ctx.beginPath(); ctx.arc(0, 0, 230, 0, Math.PI * 2);
       ctx.strokeStyle = h.team === 'blue' ? 'rgba(244, 114, 182, 0.25)' : 'rgba(239, 68, 68, 0.25)';
       ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
-
-      ctx.fillStyle = 'rgba(0,0,0,0.35)';
-      ctx.beginPath(); ctx.ellipse(24, 34, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.beginPath(); ctx.ellipse(24, 34, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
       if (h.dir < 0) ctx.scale(-1, 1);
-
       ctx.fillStyle = h.team === 'blue' ? '#1e40af' : '#991b1b'; ctx.fillRect(-46, -4, 34, 8);
       ctx.fillStyle = '#facc15'; ctx.fillRect(-48, -10, 6, 20);
       ctx.beginPath(); ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
-      ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626'; ctx.fill();
-      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626'; ctx.fill(); ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
       ctx.beginPath(); ctx.ellipse(12, 0, 11, 8, 0, -Math.PI/2, Math.PI/2); ctx.fillStyle = '#7dd3fc'; ctx.fill();
-
-      const rAng = animTime * 28;
-      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = 3;
+      const rAng = animTime * 28; ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = 3;
       ctx.beginPath();
       ctx.moveTo(Math.cos(rAng)*44, Math.sin(rAng)*44); ctx.lineTo(-Math.cos(rAng)*44, -Math.sin(rAng)*44);
       ctx.moveTo(Math.cos(rAng + Math.PI/2)*44, Math.sin(rAng + Math.PI/2)*44); ctx.lineTo(-Math.cos(rAng + Math.PI/2)*44, -Math.sin(rAng + Math.PI/2)*44);
-      ctx.stroke();
-      ctx.restore();
+      ctx.stroke(); ctx.restore();
     }
 
     function drawMinion(m) {
@@ -1311,8 +1099,7 @@
       if (m.team === 'blue') {
         ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5;
         ctx.beginPath(); ctx.moveTo(-10, -10); ctx.lineTo(10, 10); ctx.moveTo(10, -10); ctx.lineTo(-10, 10); ctx.stroke();
-        const rAng = animTime * 22;
-        ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)'; ctx.lineWidth = 1.5;
+        const rAng = animTime * 22; ctx.strokeStyle = 'rgba(125, 211, 252, 0.85)'; ctx.lineWidth = 1.5;
         for (const [cx, cy] of [[-10,-10],[10,-10],[-10,10],[10,10]]) {
           ctx.beginPath(); ctx.moveTo(cx + Math.cos(rAng)*5, cy + Math.sin(rAng)*5); ctx.lineTo(cx - Math.cos(rAng)*5, cy - Math.sin(rAng)*5); ctx.stroke();
         }
@@ -1346,73 +1133,47 @@
       const camX = Math.max(0, Math.min(WORLD_W - W, player.x - W / 2)) + sx;
       const camY = Math.max(0, Math.min(WORLD_H - H, player.y - H / 2)) + sy;
 
-      ctx.save();
-      ctx.translate(-camX, -camY);
-
+      ctx.save(); ctx.translate(-camX, -camY);
       drawSubstationEnvironment();
 
       for (const pw of powerups) {
         const bob = Math.sin(animTime * 5) * 3;
-        ctx.save();
-        ctx.shadowBlur = 16; ctx.shadowColor = '#4ade80';
+        ctx.save(); ctx.shadowBlur = 16; ctx.shadowColor = '#4ade80';
         ctx.beginPath(); ctx.arc(pw.x, pw.y + bob, pw.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#065f46'; ctx.fill();
-        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
-        ctx.fillText('⚡', pw.x, pw.y + bob + 5);
+        ctx.fillStyle = '#065f46'; ctx.fill(); ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡', pw.x, pw.y + bob + 5);
         ctx.restore();
       }
-
       for (const s of structures) if (s.hp > 0) drawStructure(s);
-
-      for (const sm of smokes) {
-        ctx.fillStyle = `rgba(148, 163, 184, ${Math.max(0, sm.life * 0.45)})`;
-        ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); ctx.fill();
-      }
-
+      for (const sm of smokes) { ctx.fillStyle = `rgba(148, 163, 184, ${Math.max(0, sm.life * 0.45)})`; ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); ctx.fill(); }
       for (const m of minions) drawMinion(m);
-      drawHero(player);
-      drawHero(ai);
+      drawHero(player); drawHero(ai);
 
       for (const p of projectiles) {
         ctx.save(); ctx.shadowBlur = p.isElectric ? 12 : 4; ctx.shadowColor = p.color;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = p.color; ctx.lineWidth = 2.5; ctx.stroke();
-        ctx.restore();
+        ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = p.color; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
       }
       for (const lt of lightnings) drawLightning(lt);
       for (const ef of effects) {
         ctx.save(); ctx.shadowBlur = 18; ctx.shadowColor = ef.color;
         ctx.beginPath(); ctx.arc(ef.x, ef.y, ef.r, 0, Math.PI * 2);
-        ctx.strokeStyle = ef.color; ctx.globalAlpha = Math.max(0, ef.alpha); ctx.lineWidth = 7; ctx.stroke();
-        ctx.restore();
+        ctx.strokeStyle = ef.color; ctx.globalAlpha = Math.max(0, ef.alpha); ctx.lineWidth = 7; ctx.stroke(); ctx.restore();
       }
-      for (const pt of particles) {
-        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color;
-        ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
-      }
+      for (const pt of particles) { ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife); ctx.fillStyle = pt.color; ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill(); }
       ctx.globalAlpha = 1;
-
       for (const h of helicopters) drawHelicopter(h);
 
       ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
-      for (const ft of floatTexts) {
-        ctx.globalAlpha = Math.max(0, ft.life / 0.85); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
-      }
+      for (const ft of floatTexts) { ctx.globalAlpha = Math.max(0, ft.life / 0.85); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y); }
       ctx.globalAlpha = 1;
       ctx.restore();
 
       if (showRain) {
-        ctx.strokeStyle = 'rgba(148, 197, 255, 0.16)';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath();
-        for (const r of rainDrops) {
-          ctx.moveTo(r.x, r.y);
-          ctx.lineTo(r.x - r.len * 0.25, r.y + r.len);
-        }
+        ctx.strokeStyle = 'rgba(148, 197, 255, 0.16)'; ctx.lineWidth = 1.2; ctx.beginPath();
+        for (const r of rainDrops) { ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - r.len * 0.25, r.y + r.len); }
         ctx.stroke();
       }
-
       if (joy.active) {
         ctx.beginPath(); ctx.arc(joy.bx, joy.by, joy.maxR, 0, Math.PI * 2);
         ctx.fillStyle = 'rgba(255,255,255,0.1)'; ctx.fill(); ctx.strokeStyle = 'rgba(56,189,248,0.55)'; ctx.lineWidth = 2; ctx.stroke();
@@ -1420,8 +1181,7 @@
       }
 
       const mw = 156, mh = 46, mx = 12, my = 12;
-      ctx.fillStyle = 'rgba(10, 18, 35, 0.92)'; ctx.fillRect(mx, my, mw, mh);
-      ctx.strokeStyle = '#2563eb'; ctx.strokeRect(mx, my, mw, mh);
+      ctx.fillStyle = 'rgba(10, 18, 35, 0.92)'; ctx.fillRect(mx, my, mw, mh); ctx.strokeStyle = '#2563eb'; ctx.strokeRect(mx, my, mw, mh);
       const dot = (wx, wy, col, r) => { ctx.beginPath(); ctx.arc(mx + (wx/WORLD_W)*mw, my + (wy/WORLD_H)*mh, r, 0, Math.PI*2); ctx.fillStyle = col; ctx.fill(); };
       for (const s of structures) if (s.hp > 0) dot(s.x, s.y, s.team === 'blue' ? '#38bdf8' : '#ef4444', 3.5);
       for (const m of minions) dot(m.x, m.y, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 1.5);
@@ -1429,7 +1189,13 @@
       if (player.alive) dot(player.x, player.y, '#22c55e', 4);
       if (ai.alive) dot(ai.x, ai.y, '#f87171', 4);
 
-      if (!player.alive && !gameOver
+      if (!player.alive && !gameOver) {
+        ctx.fillStyle = 'rgba(2, 6, 23, 0.78)'; ctx.fillRect(W/2 - 130, H/2 - 24, 260, 48);
+        ctx.strokeStyle = '#facc15'; ctx.strokeRect(W/2 - 130, H/2 - 24, 260, 48);
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 16px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText(`Sedia bertugas dalam ${Math.ceil(player.respawnTimer)}s...`, W/2, H/2 + 6);
+      }
+    }
 
     let lastTime = performance.now();
     function loop(now) {
@@ -1442,99 +1208,17 @@
     requestAnimationFrame(loop);
 
     // ==========================================
-    // 1. MUZIK LATAR RANCAK (132 BPM SYNTH-ACTION)
-    // ==========================================
-    const BGM = {
-      playing: false,
-      timer: null,
-      step: 0,
-      // Corak bass & melodi rancak (frekuensi Hz)
-      bassNotes: [110, 110, 130.8, 110, 146.8, 146.8, 130.8, 98],
-      leadNotes: [440, 0, 523.25, 659.25, 587.33, 0, 523.25, 392, 440, 523.25, 659.25, 0, 783.99, 659.25, 523.25, 0],
-
-      start() {
-        if (this.playing) return;
-        SoundFX.init();
-        if (!SoundFX.ctx) return;
-        this.playing = true;
-        const stepMs = (60 / 132 / 2) * 1000; // 132 BPM (8th notes)
-        this.timer = setInterval(() => this.tick(), stepMs);
-      },
-
-      tick() {
-        if (SoundFX.muted || !SoundFX.ctx || SoundFX.ctx.state !== 'running') return;
-        const ctx = SoundFX.ctx;
-        const now = ctx.currentTime;
-        const s = this.step++;
-
-        // Kick Drum (Setiap rentak 1 & 3)
-        if (s % 2 === 0) {
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.setValueAtTime(145, now);
-          osc.frequency.exponentialRampToValueAtTime(38, now + 0.11);
-          g.gain.setValueAtTime(0.22, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
-          osc.connect(g); g.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.12);
-        }
-
-        // Hi-Hat (Setiap rentak ganjil)
-        if (s % 2 === 1) {
-          const osc = ctx.createOscillator(), g = ctx.createGain();
-          osc.type = 'square';
-          osc.frequency.setValueAtTime(6500 + Math.random() * 1500, now);
-          g.gain.setValueAtTime(0.025, now);
-          g.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
-          osc.connect(g); g.connect(ctx.destination);
-          osc.start(now); osc.stop(now + 0.04);
-        }
-
-        // Synth Bass Rancak
-        const bFreq = this.bassNotes[s % this.bassNotes.length];
-        const bOsc = ctx.createOscillator(), bG = ctx.createGain();
-        bOsc.type = 'sawtooth';
-        bOsc.frequency.setValueAtTime(bFreq, now);
-        const filter = ctx.createBiquadFilter();
-        filter.type = 'lowpass'; filter.frequency.setValueAtTime(520, now);
-        bG.gain.setValueAtTime(0.09, now);
-        bG.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
-        bOsc.connect(filter); filter.connect(bG); bG.connect(ctx.destination);
-        bOsc.start(now); bOsc.stop(now + 0.19);
-
-        // Melodi Lead Arpeggio
-        const lFreq = this.leadNotes[s % this.leadNotes.length];
-        if (lFreq > 0) {
-          const lOsc = ctx.createOscillator(), lG = ctx.createGain();
-          lOsc.type = 'triangle';
-          lOsc.frequency.setValueAtTime(lFreq, now);
-          lG.gain.setValueAtTime(0.06, now);
-          lG.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
-          lOsc.connect(lG); lG.connect(ctx.destination);
-          lOsc.start(now); lOsc.stop(now + 0.17);
-        }
-      }
-    };
-
-    // Mula muzik automatik pada sentuhan / klik pertama
-    window.addEventListener('pointerdown', () => BGM.start(), { once: true });
-    window.addEventListener('keydown', () => BGM.start(), { once: true });
-
-    // ==========================================
-    // 2. ANIMASI KUASA 3 KARAKTER (SKRIN PILIH)
+    // ANIMASI KUASA KEKAL (SKRIN PILIH KARAKTER)
     // ==========================================
     const csCanvas = document.getElementById('cs-fx');
     const csCtx = csCanvas.getContext('2d');
     const csSparks = Array.from({ length: 36 }, () => ({
-      x: Math.random(), y: Math.random(),
-      vy: -0.08 - Math.random() * 0.14,
-      r: 1.5 + Math.random() * 2.5,
-      col: ['#38bdf8', '#facc15', '#4ade80'][Math.floor(Math.random() * 3)]
+      x: Math.random(), y: Math.random(), vy: -0.08 - Math.random() * 0.14,
+      r: 1.5 + Math.random() * 2.5, col: ['#38bdf8', '#facc15', '#4ade80'][Math.floor(Math.random() * 3)]
     }));
 
     function drawBolt(c, x1, y1, x2, y2, color) {
-      c.save();
-      c.strokeStyle = color; c.shadowBlur = 14; c.shadowColor = color; c.lineWidth = 2;
+      c.save(); c.strokeStyle = color; c.shadowBlur = 14; c.shadowColor = color; c.lineWidth = 2;
       c.beginPath(); c.moveTo(x1, y1);
       for (let i = 1; i < 5; i++) {
         const t = i / 5;
@@ -1551,73 +1235,50 @@
         const t = now * 0.001;
         csCtx.clearRect(0, 0, cw, ch);
 
-        // 1) KIRI — FIGHTER: Gelombang Perisai Tenaga Berganda (Sentiasa Hidup)
+        // Kiri — Fighter: Gelombang Perisai
         const fx = cw * 0.21, fy = ch * 0.54;
         for (let k = 0; k < 2; k++) {
-          const prog = ((t * 0.8 + k * 0.5) % 1);
-          const shieldR = 35 + prog * 75;
-          csCtx.save();
-          csCtx.shadowBlur = 16; csCtx.shadowColor = '#4ade80';
-          csCtx.strokeStyle = `rgba(74, 222, 128, ${(1 - prog) * 0.85})`;
-          csCtx.lineWidth = 3.5;
-          csCtx.beginPath(); csCtx.arc(fx, fy, shieldR, -0.95, 0.95); csCtx.stroke();
-          csCtx.restore();
+          const prog = ((t * 0.8 + k * 0.5) % 1), shieldR = 35 + prog * 75;
+          csCtx.save(); csCtx.shadowBlur = 16; csCtx.shadowColor = '#4ade80';
+          csCtx.strokeStyle = `rgba(74, 222, 128, ${(1 - prog) * 0.85})`; csCtx.lineWidth = 3.5;
+          csCtx.beginPath(); csCtx.arc(fx, fy, shieldR, -0.95, 0.95); csCtx.stroke(); csCtx.restore();
         }
         if (Math.random() < 0.22) drawBolt(csCtx, fx - 28, fy - 42, fx + 35, fy + 42, '#38bdf8');
 
-        // 2) TENGAH — MAGE: 3 Orb EMP Berpusing + Kilat Voltan Tinggi
+        // Tengah — Mage: 3 Orb EMP + Kilat
         const mx = cw * 0.50, my = ch * 0.48;
         for (let i = 0; i < 3; i++) {
           const ang = t * 3.0 + (i * Math.PI * 2) / 3;
-          const ox = mx + Math.cos(ang) * (cw * 0.10);
-          const oy = my + Math.sin(ang) * (ch * 0.15);
-          csCtx.save();
-          csCtx.shadowBlur = 22; csCtx.shadowColor = '#38bdf8';
-          csCtx.fillStyle = '#ffffff';
+          const ox = mx + Math.cos(ang) * (cw * 0.10), oy = my + Math.sin(ang) * (ch * 0.15);
+          csCtx.save(); csCtx.shadowBlur = 22; csCtx.shadowColor = '#38bdf8'; csCtx.fillStyle = '#ffffff';
           csCtx.beginPath(); csCtx.arc(ox, oy, 8, 0, Math.PI * 2); csCtx.fill();
-          csCtx.strokeStyle = '#facc15'; csCtx.lineWidth = 2.5; csCtx.stroke();
-          csCtx.restore();
+          csCtx.strokeStyle = '#facc15'; csCtx.lineWidth = 2.5; csCtx.stroke(); csCtx.restore();
           if (Math.random() < 0.25) drawBolt(csCtx, mx, my, ox, oy, '#facc15');
         }
 
-        // 3) KANAN — MARKSMAN: Sasaran Laser Sniper Mengimbas + Garisan Laser
-        const sx = cw * 0.79 + Math.sin(t * 2.4) * (cw * 0.035);
-        const sy = ch * 0.50 + Math.cos(t * 1.9) * (ch * 0.045);
+        // Kanan — Marksman: Sasaran Laser Sniper
+        const sx = cw * 0.79 + Math.sin(t * 2.4) * (cw * 0.035), sy = ch * 0.50 + Math.cos(t * 1.9) * (ch * 0.045);
         csCtx.save();
-        // Garisan laser merah dari laras ke sasaran
         csCtx.strokeStyle = 'rgba(239, 68, 68, 0.45)'; csCtx.lineWidth = 1.5;
         csCtx.beginPath(); csCtx.moveTo(cw * 0.72, ch * 0.52); csCtx.lineTo(sx, sy); csCtx.stroke();
-
-        // Bulatan Reticle Sniper
-        csCtx.strokeStyle = 'rgba(56, 189, 248, 0.95)'; csCtx.lineWidth = 2.2;
-        csCtx.shadowBlur = 14; csCtx.shadowColor = '#38bdf8';
+        csCtx.strokeStyle = 'rgba(56, 189, 248, 0.95)'; csCtx.lineWidth = 2.2; csCtx.shadowBlur = 14; csCtx.shadowColor = '#38bdf8';
         csCtx.beginPath(); csCtx.arc(sx, sy, 24, 0, Math.PI * 2); csCtx.stroke();
         csCtx.beginPath();
-        csCtx.moveTo(sx - 34, sy); csCtx.lineTo(sx - 12, sy);
-        csCtx.moveTo(sx + 12, sy); csCtx.lineTo(sx + 34, sy);
-        csCtx.moveTo(sx, sy - 34); csCtx.lineTo(sx, sy - 12);
-        csCtx.moveTo(sx, sy + 12); csCtx.lineTo(sx, sy + 34);
-        csCtx.stroke();
-
-        // Titik Laser Merah Berkelip
-        csCtx.fillStyle = '#ef4444';
-        csCtx.beginPath(); csCtx.arc(sx, sy, 3.5 + Math.sin(t * 10) * 1.2, 0, Math.PI * 2); csCtx.fill();
+        csCtx.moveTo(sx - 34, sy); csCtx.lineTo(sx - 12, sy); csCtx.moveTo(sx + 12, sy); csCtx.lineTo(sx + 34, sy);
+        csCtx.moveTo(sx, sy - 34); csCtx.lineTo(sx, sy - 12); csCtx.moveTo(sx, sy + 12); csCtx.lineTo(sx, sy + 34); csCtx.stroke();
+        csCtx.fillStyle = '#ef4444'; csCtx.beginPath(); csCtx.arc(sx, sy, 3.5 + Math.sin(t * 10) * 1.2, 0, Math.PI * 2); csCtx.fill();
         csCtx.restore();
 
-        // Percikan Tenaga Terapung di Seluruh Skrin
         for (const sp of csSparks) {
-          sp.y += sp.vy * 0.016;
-          if (sp.y < 0) { sp.y = 1; sp.x = Math.random(); }
-          csCtx.fillStyle = sp.col;
-          csCtx.globalAlpha = 0.75;
+          sp.y += sp.vy * 0.016; if (sp.y < 0) { sp.y = 1; sp.x = Math.random(); }
+          csCtx.fillStyle = sp.col; csCtx.globalAlpha = 0.75;
           csCtx.beginPath(); csCtx.arc(sp.x * cw, sp.y * ch, sp.r, 0, Math.PI * 2); csCtx.fill();
         }
         csCtx.globalAlpha = 1;
       }
       requestAnimationFrame(animateCharSelect);
     }
-    requestAnimationFrame(animateCharSelect); // <-- Pastikan baris ini ADA!
-    
+    requestAnimationFrame(animateCharSelect);
   </script>
 </body>
 </html>
