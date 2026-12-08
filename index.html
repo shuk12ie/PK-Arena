@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TNB Guard Arena - 3 Kelas Karakter</title>
+  <title>TNB Guard Arena - Level & Ultimate</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
@@ -39,8 +39,7 @@
       display: flex; flex-direction: column; gap: 10px;
     }
     .char-card:hover, .char-card:active {
-      transform: translateY(-4px);
-      border-color: #38bdf8;
+      transform: translateY(-4px); border-color: #38bdf8;
       box-shadow: 0 8px 24px rgba(56, 189, 248, 0.25);
     }
     .char-top { display: flex; align-items: center; gap: 10px; }
@@ -84,6 +83,24 @@
     .red-txt { color: #f87171; }
     .badge-tnb { color: #facc15; letter-spacing: 1px; }
 
+    /* Bar EXP Pemain (Bawah Tengah) */
+    #exp-hud {
+      position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
+      display: flex; align-items: center; gap: 8px;
+      background: rgba(10, 18, 35, 0.88); border: 1px solid #1e3a8a;
+      padding: 4px 12px; border-radius: 999px; pointer-events: none; z-index: 10;
+    }
+    #lv-badge { font-size: 12px; font-weight: 900; color: #facc15; }
+    #exp-bar-bg {
+      width: 120px; height: 7px; background: #090f1c;
+      border-radius: 999px; overflow: hidden; border: 1px solid #334155;
+    }
+    #exp-bar-fill {
+      width: 0%; height: 100%;
+      background: linear-gradient(90deg, #38bdf8, #facc15);
+      transition: width 0.2s;
+    }
+
     /* Butang Audio */
     #btn-mute {
       position: fixed; top: 10px; right: 12px; z-index: 15;
@@ -94,33 +111,40 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     }
 
-    /* Kawalan Kanan */
+    /* Kawalan Kanan (Susunan Lengkung Ala MLBB) */
     #controls-right {
-      position: fixed; right: 20px; bottom: 20px;
-      display: flex; align-items: flex-end; gap: 14px; z-index: 10;
+      position: fixed; right: 18px; bottom: 18px;
+      width: 175px; height: 165px; z-index: 10;
+      pointer-events: none;
     }
     .btn-action {
+      position: absolute; pointer-events: auto;
       border: 2px solid rgba(255,255,255,0.4); border-radius: 50%;
       color: #fff; font-weight: 800; display: flex; flex-direction: column;
       align-items: center; justify-content: center; cursor: pointer;
-      position: relative; overflow: hidden; transition: transform 0.08s;
+      overflow: hidden; transition: transform 0.08s;
       box-shadow: 0 6px 20px rgba(0,0,0,0.65);
     }
     .btn-action:active { transform: scale(0.92); }
     #btn-atk {
-      width: 80px; height: 80px;
+      right: 0; bottom: 0; width: 78px; height: 78px;
       background: radial-gradient(circle at 30% 30%, #38bdf8, #0369a1 60%, #0c4a6e);
       font-size: 13px; border-color: #7dd3fc;
     }
     #btn-skill {
-      width: 64px; height: 64px;
+      left: 14px; bottom: 12px; width: 62px; height: 62px;
       background: radial-gradient(circle at 30% 30%, #fef08a, #eab308 60%, #854d0e);
-      font-size: 12px; margin-bottom: 12px; border-color: #fef08a; color: #0f172a;
+      font-size: 11px; border-color: #fef08a; color: #0f172a;
+    }
+    #btn-ult {
+      right: 18px; top: 4px; width: 64px; height: 64px;
+      background: radial-gradient(circle at 30% 30%, #f472b6, #db2777 60%, #831843);
+      font-size: 11px; border-color: #fbcfe8; color: #fff;
     }
     .cd-overlay {
-      position: absolute; inset: 0; background: rgba(0,0,0,0.8);
+      position: absolute; inset: 0; background: rgba(0,0,0,0.82);
       display: none; align-items: center; justify-content: center;
-      font-size: 19px; font-weight: 800; color: #facc15;
+      font-size: 15px; font-weight: 900; color: #facc15; text-align: center;
     }
 
     /* Overlay Tamat Game */
@@ -142,8 +166,8 @@
       background: #1e293b; color: #e2e8f0; font-size: 14px; font-weight: 700; cursor: pointer;
     }
     #hint {
-      position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%);
-      font-size: 11px; color: #94a3b8; pointer-events: none; z-index: 5;
+      position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+      font-size: 10px; color: #94a3b8; pointer-events: none; z-index: 5;
       white-space: nowrap;
     }
   </style>
@@ -156,7 +180,6 @@
       <p>Pilih kelas unit anda sebelum memulakan rondaan PMU</p>
     </div>
     <div class="cs-grid">
-      <!-- Fighter -->
       <div class="char-card" onclick="selectClass('fighter')">
         <div class="char-top">
           <div class="char-icon">🛡️</div>
@@ -172,7 +195,6 @@
         <button class="btn-pick">Pilih Fighter</button>
       </div>
 
-      <!-- Marksman -->
       <div class="char-card" onclick="selectClass('marksman')">
         <div class="char-top">
           <div class="char-icon">🎯</div>
@@ -188,7 +210,6 @@
         <button class="btn-pick">Pilih Marksman</button>
       </div>
 
-      <!-- Mage -->
       <div class="char-card" onclick="selectClass('mage')">
         <div class="char-top">
           <div class="char-icon">⚡</div>
@@ -214,9 +235,18 @@
     <span class="red-txt">SUSPEK: <span id="score-red">0</span></span>
   </div>
 
+  <div id="exp-hud">
+    <span id="lv-badge">LV.1</span>
+    <div id="exp-bar-bg"><div id="exp-bar-fill"></div></div>
+  </div>
+
   <button id="btn-mute" title="Buka/Tutup Bunyi">🔊</button>
 
   <div id="controls-right">
+    <div id="btn-ult" class="btn-action">
+      🚁HELI
+      <div id="ult-cd" class="cd-overlay">LV.2</div>
+    </div>
     <div id="btn-skill" class="btn-action">
       ⚡EMP
       <div id="skill-cd" class="cd-overlay">5</div>
@@ -224,7 +254,7 @@
     <div id="btn-atk" class="btn-action">TASER</div>
   </div>
 
-  <div id="hint">Kiri: Joystick / WASD • Kanan: TASER (Space) &amp; ⚡EMP (E)</div>
+  <div id="hint">WASD/Joystick • Space: TASER • E: EMP • R: 🚁HELI (LV.2)</div>
 
   <div id="overlay">
     <h1 id="result-title">PMU SELAMAT!</h1>
@@ -236,35 +266,25 @@
   </div>
 
   <script>
-    // ==========================================
-    // DATA 3 KELAS KARAKTER TNB
-    // ==========================================
     const HERO_CLASSES = {
       fighter: {
-        name: 'RONDA', role: 'fighter',
-        hp: 850, speed: 255,
+        name: 'RONDA', hp: 850, speed: 255,
         atkRange: 175, atkDmg: 58, atkCd: 0.52,
-        skillDmg: 145, skillRadius: 170, skillCd: 4.8,
-        accent: '#4ade80'
+        skillDmg: 145, skillRadius: 170, skillCd: 4.8, accent: '#4ade80'
       },
       marksman: {
-        name: 'SNIPER', role: 'marksman',
-        hp: 520, speed: 230,
+        name: 'SNIPER', hp: 520, speed: 230,
         atkRange: 315, atkDmg: 64, atkCd: 0.40,
-        skillDmg: 115, skillRadius: 150, skillCd: 5.5,
-        accent: '#38bdf8'
+        skillDmg: 115, skillRadius: 150, skillCd: 5.5, accent: '#38bdf8'
       },
       mage: {
-        name: 'EMP TECH', role: 'mage',
-        hp: 580, speed: 225,
+        name: 'EMP TECH', hp: 580, speed: 225,
         atkRange: 235, atkDmg: 42, atkCd: 0.60,
-        skillDmg: 210, skillRadius: 225, skillCd: 3.2,
-        accent: '#facc15'
+        skillDmg: 210, skillRadius: 225, skillCd: 3.2, accent: '#facc15'
       }
     };
 
-    let selectedClassKey = 'fighter';
-    let gameStarted = false;
+    let selectedClassKey = 'fighter', gameStarted = false;
 
     // ==========================================
     // ENJIN BUNYI SINTETIK (WEB AUDIO API)
@@ -285,7 +305,7 @@
         osc.type = 'sawtooth';
         osc.frequency.setValueAtTime(920, now);
         osc.frequency.exponentialRampToValueAtTime(160, now + 0.11);
-        gain.gain.setValueAtTime(0.14, now);
+        gain.gain.setValueAtTime(0.13, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.12);
@@ -297,24 +317,38 @@
         osc.type = 'sine';
         osc.frequency.setValueAtTime(180, now);
         osc.frequency.exponentialRampToValueAtTime(32, now + 0.45);
-        gain.gain.setValueAtTime(0.32, now);
+        gain.gain.setValueAtTime(0.3, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.46);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.46);
-
-        const bufferSize = this.ctx.sampleRate * 0.3;
-        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
-        const data = buffer.getChannelData(0);
-        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
-        const noise = this.ctx.createBufferSource();
-        noise.buffer = buffer;
-        const filter = this.ctx.createBiquadFilter();
-        filter.type = 'bandpass'; filter.frequency.setValueAtTime(1400, now);
-        const nGain = this.ctx.createGain();
-        nGain.gain.setValueAtTime(0.18, now);
-        nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
-        noise.connect(filter); filter.connect(nGain); nGain.connect(this.ctx.destination);
-        noise.start(now);
+      },
+      playLevelUp() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((freq, i) => {
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + i * 0.08);
+          gain.gain.setValueAtTime(0.16, now + i * 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.22);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.23);
+        });
+      },
+      playHeli() {
+        if (this.muted || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        for (let i = 0; i < 6; i++) {
+          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(75, now + i * 0.12);
+          osc.frequency.linearRampToValueAtTime(45, now + i * 0.12 + 0.09);
+          gain.gain.setValueAtTime(0.15, now + i * 0.12);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 0.1);
+          osc.connect(gain); gain.connect(this.ctx.destination);
+          osc.start(now + i * 0.12); osc.stop(now + i * 0.12 + 0.11);
+        }
       },
       playSiren() {
         if (this.muted || !this.ctx) return;
@@ -328,7 +362,7 @@
         osc.frequency.linearRampToValueAtTime(920, now + 0.25);
         osc.frequency.linearRampToValueAtTime(620, now + 0.5);
         osc.frequency.linearRampToValueAtTime(920, now + 0.75);
-        gain.gain.setValueAtTime(0.12, now);
+        gain.gain.setValueAtTime(0.11, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.85);
@@ -340,7 +374,7 @@
         osc.type = 'square';
         osc.frequency.setValueAtTime(140, now);
         osc.frequency.exponentialRampToValueAtTime(40, now + 0.28);
-        gain.gain.setValueAtTime(0.16, now);
+        gain.gain.setValueAtTime(0.15, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.29);
@@ -349,8 +383,7 @@
 
     const btnMute = document.getElementById('btn-mute');
     btnMute.addEventListener('click', e => {
-      e.stopPropagation();
-      SoundFX.init();
+      e.stopPropagation(); SoundFX.init();
       SoundFX.muted = !SoundFX.muted;
       btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
     });
@@ -370,7 +403,7 @@
     let gameOver = false, startTime = Date.now(), animTime = 0;
     let scoreBlue = 0, scoreRed = 0, lastMinionSpawn = 0;
     let projectiles = [], effects = [], particles = [], floatTexts = [], lightnings = [];
-    let minions = [], structures = [];
+    let minions = [], structures = [], helicopters = [];
     let player, ai;
 
     function selectClass(classKey) {
@@ -387,6 +420,7 @@
       if (!gameStarted) return;
       if (e.code === 'Space') doBasicAttack(player);
       if (e.code === 'KeyE') doSkill(player);
+      if (e.code === 'KeyR') doUltimate(player);
     });
     window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -404,11 +438,8 @@
     window.addEventListener('pointermove', e => {
       if (joy.active && e.pointerId === joy.id) {
         const vx = e.clientX - joy.bx, vy = e.clientY - joy.by;
-        const dist = Math.hypot(vx, vy);
-        const clamped = Math.min(dist, joy.maxR);
-        const ang = Math.atan2(vy, vx);
-        joy.x = joy.bx + Math.cos(ang) * clamped;
-        joy.y = joy.by + Math.sin(ang) * clamped;
+        const dist = Math.hypot(vx, vy), clamped = Math.min(dist, joy.maxR), ang = Math.atan2(vy, vx);
+        joy.x = joy.bx + Math.cos(ang) * clamped; joy.y = joy.by + Math.sin(ang) * clamped;
         joy.dx = dist > 5 ? (Math.cos(ang) * (clamped / joy.maxR)) : 0;
         joy.dy = dist > 5 ? (Math.sin(ang) * (clamped / joy.maxR)) : 0;
       }
@@ -421,6 +452,7 @@
 
     document.getElementById('btn-atk').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doBasicAttack(player); });
     document.getElementById('btn-skill').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doSkill(player); });
+    document.getElementById('btn-ult').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doUltimate(player); });
     document.getElementById('btn-restart').addEventListener('click', initGame);
     document.getElementById('btn-change-class').addEventListener('click', () => {
       document.getElementById('overlay').style.display = 'none';
@@ -433,18 +465,46 @@
       return {
         type: 'hero', team, x, y, r: 22, angle: team === 'blue' ? 0 : Math.PI,
         classKey, className: cfg.name, accent: cfg.accent,
+        level: 1, maxLevel: 5, exp: 0, expToNext: 100,
         hp: cfg.hp, maxHp: cfg.hp, speed: cfg.speed,
         atkRange: cfg.atkRange, atkDmg: cfg.atkDmg, atkCd: cfg.atkCd, atkTimer: 0,
         skillDmg: cfg.skillDmg, skillRadius: cfg.skillRadius, skillCd: cfg.skillCd, skillTimer: 0,
+        ultCd: 15.0, ultTimer: 0,
         alive: true, respawnTimer: 0
       };
     }
 
+    function gainExp(hero, amount) {
+      if (!hero || hero.level >= hero.maxLevel) return;
+      hero.exp += amount;
+      if (hero === player) spawnFloatText(hero.x, hero.y - 36, `+${amount} EXP`, '#38bdf8');
+      while (hero.exp >= hero.expToNext && hero.level < hero.maxLevel) {
+        hero.exp -= hero.expToNext;
+        hero.level++;
+        hero.expToNext = Math.floor(hero.expToNext * 1.45);
+        // Naik taraf statistik
+        hero.maxHp += 100;
+        hero.hp = Math.min(hero.maxHp, hero.hp + 160);
+        hero.atkDmg += 10;
+        hero.skillDmg += 25;
+        if (hero === player) SoundFX.playLevelUp();
+        effects.push({ x: hero.x, y: hero.y, r: 15, maxR: 110, alpha: 1, color: '#facc15' });
+        spawnFloatText(hero.x, hero.y - 52, `⭐ LEVEL UP! LV.${hero.level}`, '#facc15');
+      }
+      updateExpHUD();
+    }
+
+    function updateExpHUD() {
+      if (!player) return;
+      document.getElementById('lv-badge').textContent = player.level >= player.maxLevel ? 'LV.MAX' : `LV.${player.level}`;
+      const pct = player.level >= player.maxLevel ? 100 : Math.min(100, (player.exp / player.expToNext) * 100);
+      document.getElementById('exp-bar-fill').style.width = `${pct}%`;
+    }
+
     function initGame() {
-      gameOver = false;
-      startTime = Date.now();
+      gameOver = false; startTime = Date.now();
       scoreBlue = 0; scoreRed = 0;
-      projectiles = []; effects = []; particles = []; floatTexts = []; lightnings = []; minions = [];
+      projectiles = []; effects = []; particles = []; floatTexts = []; lightnings = []; minions = []; helicopters = [];
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('score-blue').textContent = '0';
       document.getElementById('score-red').textContent = '0';
@@ -457,11 +517,10 @@
       ];
 
       const aiKeys = ['fighter', 'marksman', 'mage'];
-      const aiClass = aiKeys[Math.floor(Math.random() * aiKeys.length)];
-
       player = createHero('blue', 330, LANE_Y, selectedClassKey);
-      ai = createHero('red', 2070, LANE_Y, aiClass);
+      ai = createHero('red', 2070, LANE_Y, aiKeys[Math.floor(Math.random() * aiKeys.length)]);
       lastMinionSpawn = -10;
+      updateExpHUD();
     }
 
     function spawnMinions() {
@@ -478,7 +537,7 @@
         particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, life: 0.35 + Math.random()*0.25, maxLife: 0.6, color, r: 2 + Math.random()*2.5 });
       }
     }
-    function spawnFloatText(x, y, text, color) { floatTexts.push({ x, y, text, color, life: 0.75 }); }
+    function spawnFloatText(x, y, text, color) { floatTexts.push({ x, y, text, color, life: 0.85 }); }
     function spawnLightning(x1, y1, x2, y2, color) { lightnings.push({ x1, y1, x2, y2, color, life: 0.16 }); }
 
     function getEnemies(team) {
@@ -537,24 +596,51 @@
       }
     }
 
+    // ULTIMATE SKILL: Panggil Bantuan Helikopter TNB
+    function doUltimate(hero) {
+      if (!hero.alive || hero.level < 2 || hero.ultTimer > 0 || gameOver) return;
+      hero.ultTimer = hero.ultCd;
+      if (hero === player) SoundFX.playHeli();
+      spawnFloatText(hero.x, hero.y - 46, '🚁 BANTUAN HELIKOPTER!', '#f472b6');
+
+      const dir = hero.team === 'blue' ? 1 : -1;
+      helicopters.push({
+        team: hero.team,
+        x: hero.x - dir * 180,
+        y: hero.y - 10,
+        dir, speed: 145,
+        life: 4.2, fireTimer: 0,
+        dmg: 45 + hero.level * 12
+      });
+    }
+
     function applyDamage(target, dmg, attackerTeam, isSkill = false) {
       if (target.hp <= 0) return;
       target.hp -= dmg;
-      spawnSparks(target.x, target.y, isSkill ? '#facc15' : '#38bdf8', isSkill ? 12 : 6);
+      spawnSparks(target.x, target.y, isSkill ? '#facc15' : '#38bdf8', isSkill ? 10 : 5);
       spawnFloatText(target.x, target.y - target.r - 8, isSkill ? `⚡-${dmg}` : `-${dmg}`, isSkill ? '#facc15' : '#ffffff');
 
       if ((target.type === 'base' || target.type === 'turret') && target.team === 'blue') SoundFX.playSiren();
 
       if (target.hp <= 0) {
         target.hp = 0;
-        spawnSparks(target.x, target.y, '#fb923c', 22);
-        if (target.type === 'hero' || target.type === 'turret' || target.type === 'base') SoundFX.playDestroy();
-        if (target.type === 'hero') {
+        spawnSparks(target.x, target.y, '#fb923c', 20);
+        const killerHero = attackerTeam === 'blue' ? player : ai;
+
+        if (target.type === 'minion') {
+          gainExp(killerHero, 35);
+        } else if (target.type === 'turret') {
+          SoundFX.playDestroy();
+          gainExp(killerHero, 150);
+        } else if (target.type === 'hero') {
+          SoundFX.playDestroy();
+          gainExp(killerHero, 100);
           target.alive = false;
           target.respawnTimer = 5.0;
           if (attackerTeam === 'blue') { scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue; }
           else { scoreRed++; document.getElementById('score-red').textContent = scoreRed; }
         } else if (target.type === 'base') {
+          SoundFX.playDestroy();
           endGame(target.team === 'red');
         }
       }
@@ -576,6 +662,7 @@
     function updateHeroTimers(hero, dt) {
       if (hero.atkTimer > 0) hero.atkTimer -= dt;
       if (hero.skillTimer > 0) hero.skillTimer -= dt;
+      if (hero.ultTimer > 0) hero.ultTimer -= dt;
       if (!hero.alive) {
         hero.respawnTimer -= dt;
         if (hero.respawnTimer <= 0) {
@@ -601,6 +688,7 @@
       if (target) {
         doBasicAttack(ai);
         if (Math.hypot(target.x - ai.x, target.y - ai.y) < ai.skillRadius * 0.85) doSkill(ai);
+        if (ai.level >= 2 && ai.ultTimer <= 0) doUltimate(ai);
       } else {
         const ang = Math.atan2(LANE_Y - ai.y, 180 - ai.x);
         ai.angle = ang; ai.x += Math.cos(ang) * (ai.speed * 0.85) * dt; ai.y += Math.sin(ang) * (ai.speed * 0.85) * dt;
@@ -634,11 +722,34 @@
         }
       }
 
+      // Update Cooldown Skill & Ultimate UI
       const cdEl = document.getElementById('skill-cd');
       if (player.skillTimer > 0) { cdEl.style.display = 'flex'; cdEl.textContent = Math.ceil(player.skillTimer); }
       else { cdEl.style.display = 'none'; }
 
+      const ultEl = document.getElementById('ult-cd');
+      if (player.level < 2) { ultEl.style.display = 'flex'; ultEl.textContent = 'LV.2'; }
+      else if (player.ultTimer > 0) { ultEl.style.display = 'flex'; ultEl.textContent = Math.ceil(player.ultTimer); }
+      else { ultEl.style.display = 'none'; }
+
       updateAI(dt);
+
+      // Update Helikopter Bantuan
+      for (const h of helicopters) {
+        h.x += h.dir * h.speed * dt;
+        h.life -= dt;
+        h.fireTimer -= dt;
+        if (h.fireTimer <= 0) {
+          h.fireTimer = 0.42;
+          for (const e of getEnemies(h.team)) {
+            if (Math.hypot(e.x - h.x, e.y - h.y) <= 230) {
+              spawnLightning(h.x, h.y, e.x, e.y, h.team === 'blue' ? '#f472b6' : '#ef4444');
+              applyDamage(e, h.dmg, h.team, true);
+            }
+          }
+        }
+      }
+      helicopters = helicopters.filter(h => h.life > 0);
 
       for (const m of minions) {
         if (m.hp <= 0) continue;
@@ -759,37 +870,79 @@
       ctx.beginPath(); ctx.arc(4, 6, h.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
       ctx.rotate(h.angle);
 
-      // Badan / Bahu
       ctx.beginPath(); ctx.ellipse(0, 0, h.r * 0.78, h.r * 1.05, 0, 0, Math.PI * 2);
       ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#991b1b'; ctx.fill();
       ctx.lineWidth = 2.5; ctx.strokeStyle = h.team === 'blue' ? h.accent : '#fca5a5'; ctx.stroke();
 
-      // Rekaan Khusus Mengikut Kelas
       if (h.classKey === 'fighter') {
-        // Perisai Tenaga di hadapan
         ctx.beginPath(); ctx.arc(8, 0, 18, -0.7, 0.7);
         ctx.strokeStyle = h.team === 'blue' ? '#4ade80' : '#fca5a5'; ctx.lineWidth = 4; ctx.stroke();
       } else if (h.classKey === 'marksman') {
-        // Laras Sniper Taser Panjang
         ctx.fillStyle = '#e2e8f0'; ctx.fillRect(6, 7, 28, 5);
         ctx.fillStyle = h.team === 'blue' ? '#38bdf8' : '#ef4444'; ctx.fillRect(30, 7, 6, 5);
       } else if (h.classKey === 'mage') {
-        // Pek Bateri EMP Bercahaya di Belakang
         ctx.fillStyle = '#facc15'; ctx.fillRect(-16, -9, 7, 18);
         ctx.fillStyle = '#cbd5e1'; ctx.fillRect(6, 8, 16, 6);
       }
 
-      // Kepala / Topi Keselamatan
       ctx.beginPath(); ctx.arc(0, 0, h.r * 0.52, 0, Math.PI * 2);
       ctx.fillStyle = h.team === 'blue' ? '#f8fafc' : '#1e293b'; ctx.fill();
       ctx.lineWidth = 2; ctx.strokeStyle = h.team === 'blue' ? '#0284c7' : '#ef4444'; ctx.stroke();
       ctx.fillStyle = h.team === 'blue' ? h.accent : '#f87171'; ctx.fillRect(6, -6, 6, 12);
-
       ctx.restore();
 
+      // Label Kelas & Lencana Level
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(h === player ? h.className : `SUSPEK (${h.className})`, h.x, h.y + h.r + 13);
       drawBar(h.x, h.y - h.r - 14, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
+
+      // Lencana Level di kiri bar nyawa
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(h.x - 45, h.y - h.r - 18, 16, 13);
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1; ctx.strokeRect(h.x - 45, h.y - h.r - 18, 16, 13);
+      ctx.fillStyle = '#facc15'; ctx.font = 'bold 9px sans-serif';
+      ctx.fillText(`L${h.level}`, h.x - 37, h.y - h.r - 8);
+    }
+
+    function drawHelicopter(h) {
+      ctx.save();
+      ctx.translate(h.x, h.y);
+      // Kawasan sasaran di darat
+      ctx.beginPath(); ctx.arc(0, 0, 230, 0, Math.PI * 2);
+      ctx.strokeStyle = h.team === 'blue' ? 'rgba(244, 114, 182, 0.25)' : 'rgba(239, 68, 68, 0.25)';
+      ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
+
+      // Bayang-bayang Helikopter
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.ellipse(24, 34, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+
+      if (h.dir < 0) ctx.scale(-1, 1);
+
+      // Ekor Helikopter
+      ctx.fillStyle = h.team === 'blue' ? '#1e40af' : '#991b1b';
+      ctx.fillRect(-46, -4, 34, 8);
+      ctx.fillStyle = '#facc15';
+      ctx.fillRect(-48, -10, 6, 20);
+
+      // Badan Helikopter
+      ctx.beginPath(); ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
+      ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626'; ctx.fill();
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
+
+      // Kokpit Kaca
+      ctx.beginPath(); ctx.ellipse(12, 0, 11, 8, 0, -Math.PI/2, Math.PI/2);
+      ctx.fillStyle = '#7dd3fc'; ctx.fill();
+
+      // Kipas Utama Berpusing Laju
+      const rAng = animTime * 28;
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(Math.cos(rAng)*44, Math.sin(rAng)*44);
+      ctx.lineTo(-Math.cos(rAng)*44, -Math.sin(rAng)*44);
+      ctx.moveTo(Math.cos(rAng + Math.PI/2)*44, Math.sin(rAng + Math.PI/2)*44);
+      ctx.lineTo(-Math.cos(rAng + Math.PI/2)*44, -Math.sin(rAng + Math.PI/2)*44);
+      ctx.stroke();
+
+      ctx.restore();
     }
 
     function drawMinion(m) {
@@ -858,9 +1011,13 @@
         ctx.beginPath(); ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
+
+      // Lukis Helikopter di lapisan paling atas
+      for (const h of helicopters) drawHelicopter(h);
+
       ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
       for (const ft of floatTexts) {
-        ctx.globalAlpha = Math.max(0, ft.life / 0.75); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
+        ctx.globalAlpha = Math.max(0, ft.life / 0.85); ctx.fillStyle = ft.color; ctx.fillText(ft.text, ft.x, ft.y);
       }
       ctx.globalAlpha = 1;
       ctx.restore();
