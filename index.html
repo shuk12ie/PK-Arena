@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>TNB Guard Arena - Level & Ultimate</title>
+  <title>TNB Guard Arena - Operasi Malam (Realistik)</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
     html, body {
       width: 100%; height: 100%; overflow: hidden;
-      background: #060b14; font-family: system-ui, -apple-system, sans-serif;
+      background: #040811; font-family: system-ui, -apple-system, sans-serif;
       color: #f8fafc; touch-action: none;
     }
     canvas { display: block; width: 100%; height: 100%; }
@@ -16,14 +16,14 @@
     /* Skrin Pilihan Karakter */
     #char-select {
       position: fixed; inset: 0; z-index: 30;
-      background: radial-gradient(circle at top, #0f172a 0%, #050a14 100%);
+      background: radial-gradient(circle at top, #0f172a 0%, #040811 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 16px; overflow-y: auto;
     }
     .cs-header { text-align: center; margin-bottom: 18px; }
     .cs-header h1 {
       font-size: 26px; letter-spacing: 1.5px; color: #38bdf8;
-      text-shadow: 0 0 18px rgba(56, 189, 248, 0.45);
+      text-shadow: 0 0 18px rgba(56, 189, 248, 0.5);
     }
     .cs-header p { font-size: 13px; color: #94a3b8; margin-top: 4px; }
 
@@ -83,7 +83,19 @@
     .red-txt { color: #f87171; }
     .badge-tnb { color: #facc15; letter-spacing: 1px; }
 
-    /* Bar EXP Pemain (Bawah Tengah) */
+    /* Banner Pengumuman Operasi (Kill Feed) */
+    #banner {
+      position: fixed; top: 54px; left: 50%; transform: translateX(-50%);
+      background: linear-gradient(90deg, transparent, rgba(30, 58, 138, 0.92), transparent);
+      border-top: 1px solid rgba(56, 189, 248, 0.5);
+      border-bottom: 1px solid rgba(56, 189, 248, 0.5);
+      padding: 6px 32px; font-size: 13px; font-weight: 900; letter-spacing: 1px;
+      color: #fef08a; pointer-events: none; z-index: 12;
+      opacity: 0; transition: opacity 0.25s; white-space: nowrap;
+      text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+    }
+
+    /* Bar EXP Pemain */
     #exp-hud {
       position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%);
       display: flex; align-items: center; gap: 8px;
@@ -111,10 +123,10 @@
       box-shadow: 0 4px 12px rgba(0,0,0,0.5);
     }
 
-    /* Kawalan Kanan (Susunan Lengkung Ala MLBB) */
+    /* Kawalan Kanan */
     #controls-right {
       position: fixed; right: 18px; bottom: 18px;
-      width: 175px; height: 165px; z-index: 10;
+      width: 210px; height: 175px; z-index: 10;
       pointer-events: none;
     }
     .btn-action {
@@ -132,19 +144,24 @@
       font-size: 13px; border-color: #7dd3fc;
     }
     #btn-skill {
-      left: 14px; bottom: 12px; width: 62px; height: 62px;
+      right: 92px; bottom: 10px; width: 62px; height: 62px;
       background: radial-gradient(circle at 30% 30%, #fef08a, #eab308 60%, #854d0e);
       font-size: 11px; border-color: #fef08a; color: #0f172a;
     }
     #btn-ult {
-      right: 18px; top: 4px; width: 64px; height: 64px;
+      right: 16px; top: 8px; width: 64px; height: 64px;
       background: radial-gradient(circle at 30% 30%, #f472b6, #db2777 60%, #831843);
       font-size: 11px; border-color: #fbcfe8; color: #fff;
+    }
+    #btn-recall {
+      right: 162px; bottom: 6px; width: 46px; height: 46px;
+      background: radial-gradient(circle at 30% 30%, #34d399, #059669 60%, #064e3b);
+      font-size: 10px; border-color: #6ee7b7; color: #fff;
     }
     .cd-overlay {
       position: absolute; inset: 0; background: rgba(0,0,0,0.82);
       display: none; align-items: center; justify-content: center;
-      font-size: 15px; font-weight: 900; color: #facc15; text-align: center;
+      font-size: 14px; font-weight: 900; color: #facc15; text-align: center;
     }
 
     /* Overlay Tamat Game */
@@ -177,7 +194,7 @@
   <div id="char-select">
     <div class="cs-header">
       <h1>⚡ TNB GUARD ARENA</h1>
-      <p>Pilih kelas unit anda sebelum memulakan rondaan PMU</p>
+      <p>Operasi Syif Malam • Pilih kelas unit anda sebelum memulakan rondaan PMU</p>
     </div>
     <div class="cs-grid">
       <div class="char-card" onclick="selectClass('fighter')">
@@ -235,6 +252,8 @@
     <span class="red-txt">SUSPEK: <span id="score-red">0</span></span>
   </div>
 
+  <div id="banner">⚡ OPERASI BERMULA!</div>
+
   <div id="exp-hud">
     <span id="lv-badge">LV.1</span>
     <div id="exp-bar-bg"><div id="exp-bar-fill"></div></div>
@@ -247,6 +266,7 @@
       🚁HELI
       <div id="ult-cd" class="cd-overlay">LV.2</div>
     </div>
+    <div id="btn-recall" class="btn-action">🏠PMU</div>
     <div id="btn-skill" class="btn-action">
       ⚡EMP
       <div id="skill-cd" class="cd-overlay">5</div>
@@ -254,7 +274,7 @@
     <div id="btn-atk" class="btn-action">TASER</div>
   </div>
 
-  <div id="hint">WASD/Joystick • Space: TASER • E: EMP • R: 🚁HELI (LV.2)</div>
+  <div id="hint">WASD/Joystick • Space: TASER • E: EMP • R: 🚁HELI • B: 🏠RECALL</div>
 
   <div id="overlay">
     <h1 id="result-title">PMU SELAMAT!</h1>
@@ -325,8 +345,7 @@
       playLevelUp() {
         if (this.muted || !this.ctx) return;
         const now = this.ctx.currentTime;
-        const notes = [523.25, 659.25, 783.99, 1046.5];
-        notes.forEach((freq, i) => {
+        [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
           const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
           osc.type = 'triangle';
           osc.frequency.setValueAtTime(freq, now + i * 0.08);
@@ -374,7 +393,7 @@
         osc.type = 'square';
         osc.frequency.setValueAtTime(140, now);
         osc.frequency.exponentialRampToValueAtTime(40, now + 0.28);
-        gain.gain.setValueAtTime(0.15, now);
+        gain.gain.setValueAtTime(0.16, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 0.29);
         osc.connect(gain); gain.connect(this.ctx.destination);
         osc.start(now); osc.stop(now + 0.29);
@@ -388,8 +407,18 @@
       btnMute.textContent = SoundFX.muted ? '🔇' : '🔊';
     });
 
+    // Banner Pengumuman
+    let bannerTimeout = null;
+    function showBanner(text) {
+      const el = document.getElementById('banner');
+      el.textContent = text;
+      el.style.opacity = '1';
+      clearTimeout(bannerTimeout);
+      bannerTimeout = setTimeout(() => { el.style.opacity = '0'; }, 2600);
+    }
+
     // ==========================================
-    // ENJIN GAME TNB GUARD ARENA
+    // ENJIN GAME TNB GUARD ARENA (REALISTIK)
     // ==========================================
     const canvas = document.getElementById('game');
     const ctx = canvas.getContext('2d');
@@ -400,11 +429,19 @@
     window.addEventListener('resize', resize);
     resize();
 
-    let gameOver = false, startTime = Date.now(), animTime = 0;
-    let scoreBlue = 0, scoreRed = 0, lastMinionSpawn = 0;
-    let projectiles = [], effects = [], particles = [], floatTexts = [], lightnings = [];
-    let minions = [], structures = [], helicopters = [];
+    // Titisan Hujan Malam
+    const rainDrops = Array.from({ length: 65 }, () => ({
+      x: Math.random() * 1600, y: Math.random() * 900,
+      len: 10 + Math.random() * 14, spd: 420 + Math.random() * 220
+    }));
+
+    let gameOver = false, startTime = Date.now(), animTime = 0, shakeMag = 0;
+    let scoreBlue = 0, scoreRed = 0, lastMinionSpawn = 0, lastPowerupSpawn = 0;
+    let projectiles = [], effects = [], particles = [], smokes = [], floatTexts = [], lightnings = [];
+    let minions = [], structures = [], helicopters = [], powerups = [];
     let player, ai;
+
+    function triggerShake(amount) { shakeMag = Math.max(shakeMag, amount); }
 
     function selectClass(classKey) {
       SoundFX.init();
@@ -421,6 +458,7 @@
       if (e.code === 'Space') doBasicAttack(player);
       if (e.code === 'KeyE') doSkill(player);
       if (e.code === 'KeyR') doUltimate(player);
+      if (e.code === 'KeyB') startRecall(player);
     });
     window.addEventListener('keyup', e => keys[e.code] = false);
 
@@ -453,6 +491,7 @@
     document.getElementById('btn-atk').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doBasicAttack(player); });
     document.getElementById('btn-skill').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doSkill(player); });
     document.getElementById('btn-ult').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) doUltimate(player); });
+    document.getElementById('btn-recall').addEventListener('pointerdown', e => { e.stopPropagation(); SoundFX.init(); if (gameStarted) startRecall(player); });
     document.getElementById('btn-restart').addEventListener('click', initGame);
     document.getElementById('btn-change-class').addEventListener('click', () => {
       document.getElementById('overlay').style.display = 'none';
@@ -470,8 +509,16 @@
         atkRange: cfg.atkRange, atkDmg: cfg.atkDmg, atkCd: cfg.atkCd, atkTimer: 0,
         skillDmg: cfg.skillDmg, skillRadius: cfg.skillRadius, skillCd: cfg.skillCd, skillTimer: 0,
         ultCd: 15.0, ultTimer: 0,
+        recalling: false, recallTimer: 0,
         alive: true, respawnTimer: 0
       };
+    }
+
+    function startRecall(hero) {
+      if (!hero.alive || hero.recalling || gameOver) return;
+      hero.recalling = true;
+      hero.recallTimer = 3.0;
+      spawnFloatText(hero.x, hero.y - 38, '🏠 PULANG KE PMU...', '#34d399');
     }
 
     function gainExp(hero, amount) {
@@ -482,12 +529,14 @@
         hero.exp -= hero.expToNext;
         hero.level++;
         hero.expToNext = Math.floor(hero.expToNext * 1.45);
-        // Naik taraf statistik
         hero.maxHp += 100;
         hero.hp = Math.min(hero.maxHp, hero.hp + 160);
         hero.atkDmg += 10;
         hero.skillDmg += 25;
-        if (hero === player) SoundFX.playLevelUp();
+        if (hero === player) {
+          SoundFX.playLevelUp();
+          if (hero.level === 2) showBanner('🚁 BANTUAN HELIKOPTER (ULTIMATE) KINI TERBUKA!');
+        }
         effects.push({ x: hero.x, y: hero.y, r: 15, maxR: 110, alpha: 1, color: '#facc15' });
         spawnFloatText(hero.x, hero.y - 52, `⭐ LEVEL UP! LV.${hero.level}`, '#facc15');
       }
@@ -502,9 +551,10 @@
     }
 
     function initGame() {
-      gameOver = false; startTime = Date.now();
+      gameOver = false; startTime = Date.now(); shakeMag = 0;
       scoreBlue = 0; scoreRed = 0;
-      projectiles = []; effects = []; particles = []; floatTexts = []; lightnings = []; minions = []; helicopters = [];
+      projectiles = []; effects = []; particles = []; smokes = []; floatTexts = []; lightnings = [];
+      minions = []; helicopters = []; powerups = [];
       document.getElementById('overlay').style.display = 'none';
       document.getElementById('score-blue').textContent = '0';
       document.getElementById('score-red').textContent = '0';
@@ -520,7 +570,9 @@
       player = createHero('blue', 330, LANE_Y, selectedClassKey);
       ai = createHero('red', 2070, LANE_Y, aiKeys[Math.floor(Math.random() * aiKeys.length)]);
       lastMinionSpawn = -10;
+      lastPowerupSpawn = 10;
       updateExpHUD();
+      showBanner('⚡ SYIF MALAM BERMULA — LINDUNGI PMU UTAMA!');
     }
 
     function spawnMinions() {
@@ -536,6 +588,9 @@
         const ang = Math.random() * Math.PI * 2, spd = 60 + Math.random() * 140;
         particles.push({ x, y, vx: Math.cos(ang)*spd, vy: Math.sin(ang)*spd, life: 0.35 + Math.random()*0.25, maxLife: 0.6, color, r: 2 + Math.random()*2.5 });
       }
+    }
+    function spawnSmoke(x, y) {
+      smokes.push({ x: x + (Math.random()-0.5)*26, y: y + (Math.random()-0.5)*26, vy: -28 - Math.random()*18, r: 6 + Math.random()*8, life: 0.9 });
     }
     function spawnFloatText(x, y, text, color) { floatTexts.push({ x, y, text, color, life: 0.85 }); }
     function spawnLightning(x1, y1, x2, y2, color) { lightnings.push({ x1, y1, x2, y2, color, life: 0.16 }); }
@@ -574,6 +629,7 @@
 
     function doBasicAttack(hero) {
       if (!hero.alive || hero.atkTimer > 0 || gameOver) return;
+      hero.recalling = false;
       const target = findNearest(hero, hero.atkRange);
       if (!target) return;
       hero.atkTimer = hero.atkCd;
@@ -584,39 +640,33 @@
 
     function doSkill(hero) {
       if (!hero.alive || hero.skillTimer > 0 || gameOver) return;
+      hero.recalling = false;
       hero.skillTimer = hero.skillCd;
       const aoeR = hero.skillRadius;
-      if (hero === player) SoundFX.playEMP();
+      if (hero === player) { SoundFX.playEMP(); triggerShake(7); }
       effects.push({ x: hero.x, y: hero.y, r: 16, maxR: aoeR, alpha: 1, color: hero.team === 'blue' ? '#facc15' : '#fb923c' });
       spawnSparks(hero.x, hero.y, '#fef08a', 16);
       for (const e of getEnemies(hero.team)) {
-        if (Math.hypot(e.x - hero.x, e.y - hero.y) <= aoeR + e.r) {
-          applyDamage(e, hero.skillDmg, hero.team, true);
-        }
+        if (Math.hypot(e.x - hero.x, e.y - hero.y) <= aoeR + e.r) applyDamage(e, hero.skillDmg, hero.team, true);
       }
     }
 
-    // ULTIMATE SKILL: Panggil Bantuan Helikopter TNB
     function doUltimate(hero) {
       if (!hero.alive || hero.level < 2 || hero.ultTimer > 0 || gameOver) return;
+      hero.recalling = false;
       hero.ultTimer = hero.ultCd;
-      if (hero === player) SoundFX.playHeli();
-      spawnFloatText(hero.x, hero.y - 46, '🚁 BANTUAN HELIKOPTER!', '#f472b6');
-
+      if (hero === player) { SoundFX.playHeli(); triggerShake(5); showBanner('🚁 BANTUAN HELIKOPTER TNB TIBA!'); }
       const dir = hero.team === 'blue' ? 1 : -1;
       helicopters.push({
-        team: hero.team,
-        x: hero.x - dir * 180,
-        y: hero.y - 10,
-        dir, speed: 145,
-        life: 4.2, fireTimer: 0,
-        dmg: 45 + hero.level * 12
+        team: hero.team, x: hero.x - dir * 180, y: hero.y - 10,
+        dir, speed: 145, life: 4.2, fireTimer: 0, dmg: 45 + hero.level * 12
       });
     }
 
     function applyDamage(target, dmg, attackerTeam, isSkill = false) {
       if (target.hp <= 0) return;
       target.hp -= dmg;
+      if (target.type === 'hero') target.recalling = false;
       spawnSparks(target.x, target.y, isSkill ? '#facc15' : '#38bdf8', isSkill ? 10 : 5);
       spawnFloatText(target.x, target.y - target.r - 8, isSkill ? `⚡-${dmg}` : `-${dmg}`, isSkill ? '#facc15' : '#ffffff');
 
@@ -624,23 +674,28 @@
 
       if (target.hp <= 0) {
         target.hp = 0;
-        spawnSparks(target.x, target.y, '#fb923c', 20);
+        spawnSparks(target.x, target.y, '#fb923c', 22);
         const killerHero = attackerTeam === 'blue' ? player : ai;
 
         if (target.type === 'minion') {
           gainExp(killerHero, 35);
         } else if (target.type === 'turret') {
-          SoundFX.playDestroy();
+          SoundFX.playDestroy(); triggerShake(11);
           gainExp(killerHero, 150);
+          showBanner(`🔥 ${target.label} TELAH DIMUSNAHKAN!`);
         } else if (target.type === 'hero') {
-          SoundFX.playDestroy();
+          SoundFX.playDestroy(); triggerShake(8);
           gainExp(killerHero, 100);
-          target.alive = false;
-          target.respawnTimer = 5.0;
-          if (attackerTeam === 'blue') { scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue; }
-          else { scoreRed++; document.getElementById('score-red').textContent = scoreRed; }
+          target.alive = false; target.respawnTimer = 5.0;
+          if (attackerTeam === 'blue') {
+            scoreBlue++; document.getElementById('score-blue').textContent = scoreBlue;
+            showBanner('⚡ SUSPEK BERJAYA DILUMPUHKAN!');
+          } else {
+            scoreRed++; document.getElementById('score-red').textContent = scoreRed;
+            showBanner('⚠️ PENGAWAL TUMBANG — BERSEDIA!');
+          }
         } else if (target.type === 'base') {
-          SoundFX.playDestroy();
+          SoundFX.playDestroy(); triggerShake(16);
           endGame(target.team === 'red');
         }
       }
@@ -663,6 +718,18 @@
       if (hero.atkTimer > 0) hero.atkTimer -= dt;
       if (hero.skillTimer > 0) hero.skillTimer -= dt;
       if (hero.ultTimer > 0) hero.ultTimer -= dt;
+
+      if (hero.recalling && hero.alive) {
+        hero.recallTimer -= dt;
+        if (hero.recallTimer <= 0) {
+          hero.recalling = false;
+          hero.x = hero.team === 'blue' ? 250 : 2150;
+          hero.y = LANE_Y;
+          spawnSparks(hero.x, hero.y, '#34d399', 16);
+          spawnFloatText(hero.x, hero.y - 36, '✅ TIBA DI PMU', '#34d399');
+        }
+      }
+
       if (!hero.alive) {
         hero.respawnTimer -= dt;
         if (hero.respawnTimer <= 0) {
@@ -672,7 +739,7 @@
       } else {
         const baseX = hero.team === 'blue' ? 180 : 2220;
         if (Math.hypot(hero.x - baseX, hero.y - LANE_Y) < 165 && hero.hp < hero.maxHp) {
-          hero.hp = Math.min(hero.maxHp, hero.hp + 95 * dt);
+          hero.hp = Math.min(hero.maxHp, hero.hp + 100 * dt);
         }
       }
     }
@@ -697,12 +764,42 @@
 
     function update(dt) {
       animTime += dt;
+      if (shakeMag > 0) shakeMag = Math.max(0, shakeMag - 26 * dt);
+
+      // Update Hujan Malam
+      for (const r of rainDrops) {
+        r.x -= r.spd * 0.25 * dt;
+        r.y += r.spd * dt;
+        if (r.y > H) { r.y = -20; r.x = Math.random() * (W + 200); }
+      }
+
       if (!gameStarted || gameOver) return;
 
       const elapsed = Math.floor((Date.now() - startTime) / 1000);
       document.getElementById('timer').textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(elapsed % 60).padStart(2, '0')}`;
 
       if (elapsed - lastMinionSpawn >= 12) { lastMinionSpawn = elapsed; spawnMinions(); }
+
+      // Spawn Pek Kuasa Tengah Jalan setiap 25 saat
+      if (elapsed - lastPowerupSpawn >= 25 && powerups.length === 0) {
+        lastPowerupSpawn = elapsed;
+        powerups.push({ x: WORLD_W / 2, y: LANE_Y, r: 16 });
+        showBanner('⚡ PEK KUASA TNB MUNCUL DI TENGAH LALUAN!');
+      }
+
+      // Semak kutipan Pek Kuasa
+      for (const pw of powerups) {
+        for (const h of [player, ai]) {
+          if (h.alive && Math.hypot(h.x - pw.x, h.y - pw.y) < h.r + pw.r) {
+            h.hp = Math.min(h.maxHp, h.hp + 180);
+            pw.taken = true;
+            spawnSparks(pw.x, pw.y, '#4ade80', 14);
+            spawnFloatText(h.x, h.y - 40, '+180 NYAWA ⚡', '#4ade80');
+            if (h === player) SoundFX.playLevelUp();
+          }
+        }
+      }
+      powerups = powerups.filter(pw => !pw.taken);
 
       updateHeroTimers(player, dt);
       updateHeroTimers(ai, dt);
@@ -715,6 +812,7 @@
         if (keys['KeyD'] || keys['ArrowRight']) mx += 1;
         const mag = Math.hypot(mx, my);
         if (mag > 0.05) {
+          player.recalling = false;
           const nx = mx / Math.max(1, mag), ny = my / Math.max(1, mag);
           player.angle = Math.atan2(ny, nx);
           player.x = Math.max(40, Math.min(WORLD_W - 40, player.x + nx * player.speed * dt));
@@ -722,7 +820,6 @@
         }
       }
 
-      // Update Cooldown Skill & Ultimate UI
       const cdEl = document.getElementById('skill-cd');
       if (player.skillTimer > 0) { cdEl.style.display = 'flex'; cdEl.textContent = Math.ceil(player.skillTimer); }
       else { cdEl.style.display = 'none'; }
@@ -734,11 +831,8 @@
 
       updateAI(dt);
 
-      // Update Helikopter Bantuan
       for (const h of helicopters) {
-        h.x += h.dir * h.speed * dt;
-        h.life -= dt;
-        h.fireTimer -= dt;
+        h.x += h.dir * h.speed * dt; h.life -= dt; h.fireTimer -= dt;
         if (h.fireTimer <= 0) {
           h.fireTimer = 0.42;
           for (const e of getEnemies(h.team)) {
@@ -761,8 +855,10 @@
       }
       minions = minions.filter(m => m.hp > 0);
 
+      // Struktur: tembak + asap kerosakan jika nyawa < 50%
       for (const s of structures) {
         if (s.hp <= 0) continue;
+        if (s.hp < s.maxHp * 0.5 && Math.random() < 4 * dt) spawnSmoke(s.x, s.y);
         if (s.atkTimer > 0) s.atkTimer -= dt;
         const target = findNearest(s, s.atkRange, true);
         if (target && s.atkTimer <= 0) { s.atkTimer = s.atkCd; fireProjectile(s, target, s.atkDmg, s.team === 'blue' ? '#facc15' : '#ef4444', 600, 6, true); }
@@ -780,6 +876,8 @@
       effects = effects.filter(ef => ef.alpha > 0);
       for (const pt of particles) { pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.life -= dt; }
       particles = particles.filter(pt => pt.life > 0);
+      for (const sm of smokes) { sm.y += sm.vy * dt; sm.r += 10 * dt; sm.life -= dt; }
+      smokes = smokes.filter(sm => sm.life > 0);
       for (const ft of floatTexts) { ft.y -= 36 * dt; ft.life -= dt; }
       floatTexts = floatTexts.filter(ft => ft.life > 0);
       for (const lt of lightnings) { lt.life -= dt; }
@@ -793,8 +891,8 @@
     }
 
     function drawSubstationEnvironment() {
-      ctx.fillStyle = '#090f1c'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
-      ctx.strokeStyle = 'rgba(51, 65, 85, 0.22)'; ctx.lineWidth = 1;
+      ctx.fillStyle = '#060c18'; ctx.fillRect(0, 0, WORLD_W, WORLD_H);
+      ctx.strokeStyle = 'rgba(51, 65, 85, 0.2)'; ctx.lineWidth = 1;
       for (let x = 0; x < WORLD_W; x += 64) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD_H); ctx.stroke(); }
       for (let y = 0; y < WORLD_H; y += 64) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD_W, y); ctx.stroke(); }
 
@@ -805,7 +903,13 @@
       ctx.beginPath(); ctx.moveTo(0, 44); ctx.lineTo(WORLD_W, 44); ctx.moveTo(0, 56); ctx.lineTo(WORLD_W, 56); ctx.stroke();
 
       for (let x = 220; x < WORLD_W; x += 380) {
-        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(x - 20, 26, 52, 54);
+        // Cahaya Lampu Limpah Pylon
+        const glow = ctx.createRadialGradient(x, 65, 8, x, 65, 130);
+        glow.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+        glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+        ctx.fillStyle = glow; ctx.fillRect(x - 130, 0, 260, 200);
+
+        ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(x - 20, 26, 52, 54);
         ctx.fillStyle = '#1e293b'; ctx.fillRect(x - 26, 18, 52, 54);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.strokeRect(x - 26, 18, 52, 54);
         ctx.fillStyle = '#facc15'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('⚡132kV', x, 49);
@@ -816,18 +920,24 @@
       }
 
       const roadGrad = ctx.createLinearGradient(0, LANE_Y - 125, 0, LANE_Y + 125);
-      roadGrad.addColorStop(0, '#111a2c'); roadGrad.addColorStop(0.5, '#1b2840'); roadGrad.addColorStop(1, '#111a2c');
+      roadGrad.addColorStop(0, '#0d1526'); roadGrad.addColorStop(0.5, '#18243b'); roadGrad.addColorStop(1, '#0d1526');
       ctx.fillStyle = roadGrad; ctx.fillRect(0, LANE_Y - 125, WORLD_W, 250);
 
       for (let x = 0; x < WORLD_W; x += 40) {
         ctx.fillStyle = (x / 40) % 2 === 0 ? '#eab308' : '#0f172a';
         ctx.fillRect(x, LANE_Y - 125, 40, 8); ctx.fillRect(x, LANE_Y + 117, 40, 8);
       }
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)'; ctx.lineWidth = 3; ctx.setLineDash([24, 18]);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.32)'; ctx.lineWidth = 3; ctx.setLineDash([24, 18]);
       ctx.beginPath(); ctx.moveTo(0, LANE_Y); ctx.lineTo(WORLD_W, LANE_Y); ctx.stroke(); ctx.setLineDash([]);
     }
 
     function drawStructure(s) {
+      // Lampu Limpah Menara
+      const fg = ctx.createRadialGradient(s.x, s.y, 20, s.x, s.y, 175);
+      fg.addColorStop(0, s.team === 'blue' ? 'rgba(56,189,248,0.16)' : 'rgba(248,113,113,0.14)');
+      fg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.arc(s.x, s.y, 175, 0, Math.PI * 2); ctx.fill();
+
       ctx.beginPath(); ctx.arc(s.x, s.y, s.atkRange, 0, Math.PI * 2);
       ctx.strokeStyle = s.team === 'blue' ? 'rgba(56,189,248,0.12)' : 'rgba(248,113,113,0.12)'; ctx.lineWidth = 1.5; ctx.stroke();
 
@@ -860,15 +970,33 @@
 
     function drawHero(h) {
       if (!h.alive) return;
+
+      // Bulatan Animasi Recall
+      if (h.recalling) {
+        ctx.save();
+        ctx.beginPath(); ctx.arc(h.x, h.y, 32, 0, Math.PI * 2 * (1 - h.recallTimer / 3.0));
+        ctx.strokeStyle = '#34d399'; ctx.lineWidth = 4; ctx.stroke();
+        ctx.restore();
+      }
+
       if (h === player) {
         ctx.beginPath(); ctx.arc(h.x, h.y, h.atkRange, 0, Math.PI * 2);
-        ctx.strokeStyle = 'rgba(56,189,248,0.16)'; ctx.lineWidth = 1.5; ctx.stroke();
+        ctx.strokeStyle = 'rgba(56,189,248,0.14)'; ctx.lineWidth = 1.5; ctx.stroke();
       }
 
       ctx.save();
       ctx.translate(h.x, h.y);
-      ctx.beginPath(); ctx.arc(4, 6, h.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
       ctx.rotate(h.angle);
+
+      // Lampu Suluh Dinamik (Flashlight Cone)
+      const cone = ctx.createRadialGradient(12, 0, 4, 95, 0, 145);
+      cone.addColorStop(0, h.team === 'blue' ? 'rgba(186, 230, 253, 0.22)' : 'rgba(254, 202, 202, 0.16)');
+      cone.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = cone;
+      ctx.beginPath(); ctx.moveTo(8, 0); ctx.arc(8, 0, 150, -0.45, 0.45); ctx.closePath(); ctx.fill();
+
+      // Bayang-bayang
+      ctx.beginPath(); ctx.arc(4, 6, h.r, 0, Math.PI * 2); ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fill();
 
       ctx.beginPath(); ctx.ellipse(0, 0, h.r * 0.78, h.r * 1.05, 0, 0, Math.PI * 2);
       ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#991b1b'; ctx.fill();
@@ -891,12 +1019,10 @@
       ctx.fillStyle = h.team === 'blue' ? h.accent : '#f87171'; ctx.fillRect(6, -6, 6, 12);
       ctx.restore();
 
-      // Label Kelas & Lencana Level
       ctx.fillStyle = '#ffffff'; ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
       ctx.fillText(h === player ? h.className : `SUSPEK (${h.className})`, h.x, h.y + h.r + 13);
       drawBar(h.x, h.y - h.r - 14, 56, 6, h.hp / h.maxHp, h.team === 'blue' ? '#22c55e' : '#f87171');
 
-      // Lencana Level di kiri bar nyawa
       ctx.fillStyle = '#0f172a'; ctx.fillRect(h.x - 45, h.y - h.r - 18, 16, 13);
       ctx.strokeStyle = '#facc15'; ctx.lineWidth = 1; ctx.strokeRect(h.x - 45, h.y - h.r - 18, 16, 13);
       ctx.fillStyle = '#facc15'; ctx.font = 'bold 9px sans-serif';
@@ -904,44 +1030,28 @@
     }
 
     function drawHelicopter(h) {
-      ctx.save();
-      ctx.translate(h.x, h.y);
-      // Kawasan sasaran di darat
+      ctx.save(); ctx.translate(h.x, h.y);
       ctx.beginPath(); ctx.arc(0, 0, 230, 0, Math.PI * 2);
       ctx.strokeStyle = h.team === 'blue' ? 'rgba(244, 114, 182, 0.25)' : 'rgba(239, 68, 68, 0.25)';
       ctx.lineWidth = 2; ctx.setLineDash([8, 8]); ctx.stroke(); ctx.setLineDash([]);
 
-      // Bayang-bayang Helikopter
       ctx.fillStyle = 'rgba(0,0,0,0.35)';
       ctx.beginPath(); ctx.ellipse(24, 34, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
-
       if (h.dir < 0) ctx.scale(-1, 1);
 
-      // Ekor Helikopter
-      ctx.fillStyle = h.team === 'blue' ? '#1e40af' : '#991b1b';
-      ctx.fillRect(-46, -4, 34, 8);
-      ctx.fillStyle = '#facc15';
-      ctx.fillRect(-48, -10, 6, 20);
-
-      // Badan Helikopter
+      ctx.fillStyle = h.team === 'blue' ? '#1e40af' : '#991b1b'; ctx.fillRect(-46, -4, 34, 8);
+      ctx.fillStyle = '#facc15'; ctx.fillRect(-48, -10, 6, 20);
       ctx.beginPath(); ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
       ctx.fillStyle = h.team === 'blue' ? '#0284c7' : '#dc2626'; ctx.fill();
       ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(12, 0, 11, 8, 0, -Math.PI/2, Math.PI/2); ctx.fillStyle = '#7dd3fc'; ctx.fill();
 
-      // Kokpit Kaca
-      ctx.beginPath(); ctx.ellipse(12, 0, 11, 8, 0, -Math.PI/2, Math.PI/2);
-      ctx.fillStyle = '#7dd3fc'; ctx.fill();
-
-      // Kipas Utama Berpusing Laju
       const rAng = animTime * 28;
       ctx.strokeStyle = 'rgba(248, 250, 252, 0.85)'; ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(Math.cos(rAng)*44, Math.sin(rAng)*44);
-      ctx.lineTo(-Math.cos(rAng)*44, -Math.sin(rAng)*44);
-      ctx.moveTo(Math.cos(rAng + Math.PI/2)*44, Math.sin(rAng + Math.PI/2)*44);
-      ctx.lineTo(-Math.cos(rAng + Math.PI/2)*44, -Math.sin(rAng + Math.PI/2)*44);
+      ctx.moveTo(Math.cos(rAng)*44, Math.sin(rAng)*44); ctx.lineTo(-Math.cos(rAng)*44, -Math.sin(rAng)*44);
+      ctx.moveTo(Math.cos(rAng + Math.PI/2)*44, Math.sin(rAng + Math.PI/2)*44); ctx.lineTo(-Math.cos(rAng + Math.PI/2)*44, -Math.sin(rAng + Math.PI/2)*44);
       ctx.stroke();
-
       ctx.restore();
     }
 
@@ -981,14 +1091,37 @@
       ctx.clearRect(0, 0, W, H);
       if (!gameStarted || !player) return;
 
-      const camX = Math.max(0, Math.min(WORLD_W - W, player.x - W / 2));
-      const camY = Math.max(0, Math.min(WORLD_H - H, player.y - H / 2));
+      const sx = shakeMag > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+      const sy = shakeMag > 0 ? (Math.random() - 0.5) * shakeMag : 0;
+      const camX = Math.max(0, Math.min(WORLD_W - W, player.x - W / 2)) + sx;
+      const camY = Math.max(0, Math.min(WORLD_H - H, player.y - H / 2)) + sy;
 
       ctx.save();
       ctx.translate(-camX, -camY);
 
       drawSubstationEnvironment();
+
+      // Pek Kuasa Tengah Jalan
+      for (const pw of powerups) {
+        const bob = Math.sin(animTime * 5) * 3;
+        ctx.save();
+        ctx.shadowBlur = 16; ctx.shadowColor = '#4ade80';
+        ctx.beginPath(); ctx.arc(pw.x, pw.y + bob, pw.r, 0, Math.PI * 2);
+        ctx.fillStyle = '#065f46'; ctx.fill();
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 2.5; ctx.stroke();
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillText('⚡', pw.x, pw.y + bob + 5);
+        ctx.restore();
+      }
+
       for (const s of structures) if (s.hp > 0) drawStructure(s);
+
+      // Asap kerosakan struktur
+      for (const sm of smokes) {
+        ctx.fillStyle = `rgba(148, 163, 184, ${Math.max(0, sm.life * 0.45)})`;
+        ctx.beginPath(); ctx.arc(sm.x, sm.y, sm.r, 0, Math.PI * 2); ctx.fill();
+      }
+
       for (const m of minions) drawMinion(m);
       drawHero(player);
       drawHero(ai);
@@ -1012,7 +1145,6 @@
       }
       ctx.globalAlpha = 1;
 
-      // Lukis Helikopter di lapisan paling atas
       for (const h of helicopters) drawHelicopter(h);
 
       ctx.font = 'bold 13px sans-serif'; ctx.textAlign = 'center';
@@ -1021,6 +1153,16 @@
       }
       ctx.globalAlpha = 1;
       ctx.restore();
+
+      // Lapisan Hujan Renyai Malam
+      ctx.strokeStyle = 'rgba(148, 197, 255, 0.16)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      for (const r of rainDrops) {
+        ctx.moveTo(r.x, r.y);
+        ctx.lineTo(r.x - r.len * 0.25, r.y + r.len);
+      }
+      ctx.stroke();
 
       if (joy.active) {
         ctx.beginPath(); ctx.arc(joy.bx, joy.by, joy.maxR, 0, Math.PI * 2);
@@ -1034,6 +1176,7 @@
       const dot = (wx, wy, col, r) => { ctx.beginPath(); ctx.arc(mx + (wx/WORLD_W)*mw, my + (wy/WORLD_H)*mh, r, 0, Math.PI*2); ctx.fillStyle = col; ctx.fill(); };
       for (const s of structures) if (s.hp > 0) dot(s.x, s.y, s.team === 'blue' ? '#38bdf8' : '#ef4444', 3.5);
       for (const m of minions) dot(m.x, m.y, m.team === 'blue' ? '#7dd3fc' : '#fca5a5', 1.5);
+      for (const pw of powerups) dot(pw.x, pw.y, '#4ade80', 3);
       if (player.alive) dot(player.x, player.y, '#22c55e', 4);
       if (ai.alive) dot(ai.x, ai.y, '#f87171', 4);
 
